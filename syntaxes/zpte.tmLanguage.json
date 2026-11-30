@@ -37,7 +37,7 @@
         {
           "comment": "is 测试（is empty / is not null / is int 等 9 类型）",
           "name": "keyword.operator.word.zpte",
-          "match": "\\bis\\s+(?:not\\s+)?(?:empty|null|array|object|int|string|bool|float|numeric)\\b"
+          "match": "\\bis\\s+(?:not\\s+)?(?:empty|null|array|object|int|string|bool|float|numeric|callable|scalar)\\b"
         },
         {
           "comment": "逻辑连接词",
