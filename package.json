@@ -1,13 +1,21 @@
 {
   "name": "zpte-templates",
   "displayName": "ZPTE Templates",
-  "description": "ZPTE（Zandy_Template）模板语法支持——HTML 注释定界指令高亮、花括号输出着色、常用结构片段",
-  "version": "0.1.0",
+  "description": "ZPTE（Zandy_Template）模板语法支持——HTML 注释定界指令高亮、花括号输出着色、常用结构片段、指令/过滤器智能补全与悬停文档",
+  "version": "0.2.0",
   "publisher": "zandy",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zandy/zpte-vscode.git"
+  },
   "engines": {
     "vscode": "^1.60.0"
   },
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:zpte"
+  ],
   "categories": [
     "Programming Languages",
     "Snippets"
@@ -18,6 +26,9 @@
     "php",
     "html"
   ],
+  "scripts": {
+    "check-data": "node scripts/check-data.mjs"
+  },
   "contributes": {
     "languages": [
       {
