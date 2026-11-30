@@ -1,0 +1,47 @@
+{
+  "name": "zpte-templates",
+  "displayName": "ZPTE Templates",
+  "description": "ZPTE（Zandy_Template）模板语法支持——HTML 注释定界指令高亮、花括号输出着色、常用结构片段",
+  "version": "0.1.0",
+  "publisher": "zandy",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "zpte",
+    "template",
+    "php",
+    "html"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "zpte",
+        "aliases": ["ZPTE", "zpte"],
+        "extensions": [".zpte"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "zpte",
+        "scopeName": "text.html.zpte",
+        "path": "./syntaxes/zpte.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.zpte": "php"
+        }
+      }
+    ],
+    "snippets": [
+      {
+        "language": "zpte",
+        "path": "./snippets/zpte.json"
+      }
+    ]
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "if": {
+    "prefix": "zpte-if",
+    "body": [
+      "<!--{if ${1:条件}}-->",
+      "\t$0",
+      "<!--{/if}-->"
+    ],
+    "description": "if 条件块"
+  },
+  "if-else": {
+    "prefix": "zpte-ifelse",
+    "body": [
+      "<!--{if ${1:条件}}-->",
+      "\t$2",
+      "<!--{else}-->",
+      "\t$0",
+      "<!--{/if}-->"
+    ],
+    "description": "if-else 条件块"
+  },
+  "loop": {
+    "prefix": "zpte-loop",
+    "body": [
+      "<!--{loop \\$${1:rows} as \\$${2:row}}-->",
+      "\t$0",
+      "<!--{/loop}-->"
+    ],
+    "description": "loop 循环（$_zte_loop 元数据可用）"
+  },
+  "loop-else": {
+    "prefix": "zpte-loopelse",
+    "body": [
+      "<!--{loop \\$${1:rows} as \\$${2:row}}-->",
+      "\t$3",
+      "<!--{loop-else}-->",
+      "\t空态$0",
+      "<!--{/loop}-->"
+    ],
+    "description": "loop 循环含空态分支"
+  },
+  "foreach": {
+    "prefix": "zpte-foreach",
+    "body": [
+      "<!--{foreach \\$${1:rows} as \\$${2:k} => \\$${3:v}}-->",
+      "\t$0",
+      "<!--{/foreach}-->"
+    ],
+    "description": "foreach 循环"
+  },
+  "for": {
+    "prefix": "zpte-for",
+    "body": [
+      "<!--{for \\$${1:i}=0; \\$$1<${2:10}; \\$$1++}-->",
+      "\t$0",
+      "<!--{/for}-->"
+    ],
+    "description": "for 计数循环"
+  },
+  "switch": {
+    "prefix": "zpte-switch",
+    "body": [
+      "<!--{switch \\$${1:var}}-->",
+      "<!--{case ${2:'a'}}-->",
+      "\t$3",
+      "<!--{break-case}-->",
+      "<!--{default}-->",
+      "\t$0",
+      "<!--{/switch}-->"
+    ],
+    "description": "switch 分支块"
+  },
+  "trans": {
+    "prefix": "zpte-trans",
+    "body": "<!--{trans key=\"${1:key}\" count=\"\\$${2:n}\" zero=\"${3:无}\" one=\"${4:1 个}\" other=\"${5:%d 个}\"}-->",
+    "description": "trans 国际化（复数化）"
+  },
+  "trans-named": {
+    "prefix": "zpte-transnamed",
+    "body": "<!--{trans key=\"${1:key}\" ${2:name}=\"\\$${3:user}\"}-->",
+    "description": "trans 命名占位符"
+  },
+  "literal": {
+    "prefix": "zpte-literal",
+    "body": [
+      "<!--{literal}-->",
+      "$0",
+      "<!--{/literal}-->"
+    ],
+    "description": "literal 字面输出块（内容不编译）"
+  },
+  "autoescape": {
+    "prefix": "zpte-autoescape",
+    "body": [
+      "<!--{autoescape ${1|js,url,css,html|}}-->",
+      "\t$0",
+      "<!--{/autoescape}-->"
+    ],
+    "description": "autoescape 上下文转义块"
+  },
+  "template": {
+    "prefix": "zpte-template",
+    "body": "<!--{template ${1:child.htm}}-->",
+    "description": "template 包含子模板"
+  },
+  "template-with": {
+    "prefix": "zpte-templatewith",
+    "body": "<!--{template ${1:child.htm} with=[\"${2:k}\"=>\\$${3:v}]}-->",
+    "description": "template 包含并传参（作用域隔离）"
+  },
+  "extends": {
+    "prefix": "zpte-extends",
+    "body": [
+      "<!--{extends ${1:base.htm}}-->",
+      "<!--{block name=\"${2:content}\"}-->",
+      "\t$0",
+      "<!--{/block}-->"
+    ],
+    "description": "模板继承骨架"
+  },
+  "cache": {
+    "prefix": "zpte-cache",
+    "body": [
+      "<!--{cache key=\"${1:key}\" time=\"${2:300}\"}-->",
+      "\t$0",
+      "<!--{/cache}-->"
+    ],
+    "description": "片段缓存块"
+  },
+  "comment": {
+    "prefix": "zpte-comment",
+    "body": "<!--{* $0 *}-->",
+    "description": "模板注释（编译时移除）"
+  }
+}
