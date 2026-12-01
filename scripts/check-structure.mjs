@@ -1,17 +1,20 @@
 #!/usr/bin/env node
 /**
- * 扩展结构静态自检脚本（0.3.0 新增）
+ * 扩展结构静态自检脚本（0.3.0 新增；0.4.0 覆盖定义跳转与渲染预览贡献点）
  *
  * 不依赖 VSCode 运行环境，静态断言 package.json 贡献点与实现代码的一致性：
  *   1. package.json 可解析、版本号、入口与 activationEvents 完整；
- *   2. contributes.configuration 恰好 6 键（phpPath/enginePath +
- *      delimiters.logicLeft/logicRight/varLeft/varRight），默认值与
- *      data/zpte.json 的定界符一致；
+ *   2. contributes.configuration 恰好 8 键（phpPath/enginePath + delimiters
+ *      四键 + tplDir/previewVars），默认值与 data/zpte.json 的定界符一致；
  *   3. contributes.semanticTokenTypes 图例与 providers/semantic-tokens.js
  *      中 provider 实际声明的 TOKEN_TYPES 严格一致；
  *   4. semanticTokenScopes 为全部图例类型提供 TextMate scope 回退；
- *   5. providers 注册齐全（补全/悬停/语义 token/大纲/折叠/诊断集合）；
- *   6. 全部 JS 文件通过 node --check 语法检查。
+ *   5. providers 注册齐全（补全/悬停/语义 token/大纲/折叠/诊断集合/
+ *      定义跳转/渲染预览命令）；
+ *   6. zpte.preview 命令与 editor/title、commandPalette 菜单贡献完整；
+ *   7. preview.js 的 Webview 沙箱安全项（enableScripts:false、
+ *      localResourceRoots:[]、CSP script-src 'none'）落实；
+ *   8. 全部 JS 文件通过 node --check 语法检查。
  *
  * 用法：node scripts/check-structure.mjs（或 npm run check-structure）
  * 退出码：0 = 全部通过；1 = 存在断言失败
@@ -59,7 +62,7 @@ try {
   process.exit(1);
 }
 
-assert(pkg.version === '0.3.0', `package.json version 应为 0.3.0（当前 ${pkg.version}）`);
+assert(pkg.version === '0.4.0', `package.json version 应为 0.4.0（当前 ${pkg.version}）`);
 assert(pkg.main === './extension.js', 'package.json main 应为 ./extension.js');
 assert(
   Array.isArray(pkg.activationEvents) && pkg.activationEvents.includes('onLanguage:zpte'),
@@ -70,7 +73,7 @@ assert(
   'engines.vscode 缺失'
 );
 
-/* ---------------- configuration 6 键 ---------------- */
+/* ---------------- configuration 8 键 ---------------- */
 
 const EXPECTED_CONFIG_KEYS = [
   'zpte.phpPath',
@@ -79,6 +82,8 @@ const EXPECTED_CONFIG_KEYS = [
   'zpte.delimiters.logicRight',
   'zpte.delimiters.varLeft',
   'zpte.delimiters.varRight',
+  'zpte.tplDir',
+  'zpte.previewVars',
 ];
 
 const configProperties = pkg.contributes?.configuration?.properties;
@@ -90,7 +95,7 @@ assert(
 const actualConfigKeys = Object.keys(configProperties || {}).sort();
 assert(
   JSON.stringify(actualConfigKeys) === JSON.stringify([...EXPECTED_CONFIG_KEYS].sort()),
-  `configuration 应恰好包含 6 键 ${EXPECTED_CONFIG_KEYS.join('、')}（实际：${actualConfigKeys.join('、') || '无'}）`
+  `configuration 应恰好包含 8 键 ${EXPECTED_CONFIG_KEYS.join('、')}（实际：${actualConfigKeys.join('、') || '无'}）`
 );
 
 for (const key of EXPECTED_CONFIG_KEYS) {
@@ -135,6 +140,14 @@ if (data && configProperties) {
     configProperties['zpte.enginePath']?.default === '',
     '配置 zpte.enginePath 默认值应为空串（诊断默认禁用）'
   );
+  assert(
+    configProperties['zpte.tplDir']?.default === '',
+    '配置 zpte.tplDir 默认值应为空串（定义跳转回退工作区根目录，预览提示配置）'
+  );
+  assert(
+    configProperties['zpte.previewVars']?.default === '{}',
+    '配置 zpte.previewVars 默认值应为 "{}"（空变量对象）'
+  );
 }
 
 /* ---------------- 语义 token 图例一致性 ---------------- */
@@ -174,6 +187,7 @@ const REQUIRED_REGISTRATIONS = [
   'registerDocumentSemanticTokensProvider',
   'registerDocumentSymbolProvider',
   'registerFoldingRangeProvider',
+  'registerDefinitionProvider',
 ];
 for (const call of REQUIRED_REGISTRATIONS) {
   assert(
@@ -186,10 +200,57 @@ assert(
   'extension.js 应挂接诊断管线（ZpteDiagnosticPipeline）'
 );
 assert(
+  entrySource.includes('ZptePreviewController'),
+  'extension.js 应挂接渲染预览控制器（ZptePreviewController）'
+);
+assert(
   /createDiagnosticCollection|createOutputChannel/.test(
     fs.readFileSync(path.join(EXT_ROOT, 'providers', 'diagnostics.js'), 'utf8')
   ),
   'providers/diagnostics.js 应创建 DiagnosticCollection 与输出通道'
+);
+
+// E6 Webview 沙箱安全项（providers/preview.js）
+const previewSource = fs.readFileSync(path.join(EXT_ROOT, 'providers', 'preview.js'), 'utf8');
+assert(
+  previewSource.includes('createWebviewPanel'),
+  'providers/preview.js 应创建 Webview 面板（createWebviewPanel）'
+);
+assert(
+  /enableScripts:\s*false/.test(previewSource),
+  'providers/preview.js 应设置 enableScripts: false（禁用一切脚本）'
+);
+assert(
+  /localResourceRoots:\s*\[\]/.test(previewSource),
+  'providers/preview.js 应设置 localResourceRoots: []（不放行本地资源）'
+);
+assert(
+  previewSource.includes("script-src 'none'"),
+  "providers/preview.js 的 CSP 应包含 script-src 'none'"
+);
+assert(
+  previewSource.includes('onDidSaveTextDocument'),
+  'providers/preview.js 应监听 onDidSaveTextDocument（保存自动刷新）'
+);
+
+// E4/E6 命令与菜单贡献点（package.json）
+const commands = pkg.contributes?.commands || [];
+const previewCommand = commands.find((item) => item.command === 'zpte.preview');
+assert(previewCommand, 'contributes.commands 应注册 zpte.preview 命令');
+assert(
+  previewCommand && typeof previewCommand.title === 'string' && previewCommand.title.length > 0,
+  'zpte.preview 命令应有中文标题'
+);
+const menus = pkg.contributes?.menus || {};
+assert(
+  Array.isArray(menus['editor/title']) &&
+    menus['editor/title'].some((item) => item.command === 'zpte.preview'),
+  'menus.editor/title 应放置 zpte.preview（编辑器标题按钮）'
+);
+assert(
+  Array.isArray(menus.commandPalette) &&
+    menus.commandPalette.some((item) => item.command === 'zpte.preview'),
+  'menus.commandPalette 应包含 zpte.preview（命令面板可见性控制）'
 );
 
 // 各 provider 模块文件存在且被入口引用
@@ -202,6 +263,8 @@ const PROVIDER_MODULES = [
   'document-symbols.js',
   'folding-ranges.js',
   'diagnostics.js',
+  'definition.js',
+  'preview.js',
 ];
 for (const moduleFile of PROVIDER_MODULES) {
   const modulePath = path.join(EXT_ROOT, 'providers', moduleFile);
@@ -217,9 +280,19 @@ for (const moduleFile of PROVIDER_MODULES) {
 /* ---------------- CHANGELOG / README ---------------- */
 
 const changelog = fs.readFileSync(path.join(EXT_ROOT, 'CHANGELOG.md'), 'utf8');
-assert(changelog.includes('## 0.3.0'), 'CHANGELOG.md 应包含 0.3.0 段落');
+assert(changelog.includes('## 0.4.0'), 'CHANGELOG.md 应包含 0.4.0 段落');
+assert(changelog.includes('## 0.3.0'), 'CHANGELOG.md 应保留 0.3.0 段落');
 const readme = fs.readFileSync(path.join(EXT_ROOT, 'README.md'), 'utf8');
-for (const keyword of ['zpte.phpPath', 'zpte.enginePath', '已知限制']) {
+for (const keyword of [
+  'zpte.phpPath',
+  'zpte.enginePath',
+  'zpte.tplDir',
+  'zpte.previewVars',
+  'zpte.preview',
+  '定义跳转',
+  '渲染预览',
+  '已知限制',
+]) {
   assert(readme.includes(keyword), `README.md 应包含「${keyword}」说明`);
 }
 

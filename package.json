@@ -1,8 +1,8 @@
 {
   "name": "zpte-templates",
   "displayName": "ZPTE Templates",
-  "description": "ZPTE（Zandy_Template）模板语法支持——高亮、补全与悬停、引擎结构诊断、定界符感知着色、文档大纲与代码折叠",
-  "version": "0.3.0",
+  "description": "ZPTE（Zandy_Template）模板语法支持——高亮、补全与悬停、引擎结构诊断、定界符感知着色、文档大纲与代码折叠、定义跳转与渲染预览",
+  "version": "0.4.0",
   "publisher": "zandy",
   "license": "MIT",
   "repository": {
@@ -88,8 +88,40 @@
           "type": "string",
           "default": "}",
           "description": "变量输出右定界符（须与引擎 ZANDY_TEMPLATE_DELIMITER_VAR_RIGHT 一致）。"
+        },
+        "zpte.tplDir": {
+          "type": "string",
+          "default": "",
+          "description": "模板根目录（绝对路径）。定义跳转按其解析 template/extends/include 路径（留空回退工作区根目录）；渲染预览将其作为引擎 tplDir（留空时预览提示配置）。"
+        },
+        "zpte.previewVars": {
+          "type": "string",
+          "default": "{}",
+          "description": "渲染预览注入的模板变量（JSON 对象字符串，如 {\"name\":\"ZPTE\"}），渲染时作为 outString 的 vars 传入引擎。"
         }
       }
+    },
+    "commands": [
+      {
+        "command": "zpte.preview",
+        "title": "ZPTE：渲染预览当前模板",
+        "icon": "$(open-preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "zpte.preview",
+          "when": "editorLangId == zpte || editorLangId == html",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "zpte.preview",
+          "when": "editorLangId == zpte || editorLangId == html"
+        }
+      ]
     },
     "semanticTokenTypes": [
       {

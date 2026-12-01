@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * ZPTE 模板语言 IDE 支持（T3 工具链 L2→L3 层，0.3.0）
+ * ZPTE 模板语言 IDE 支持（T3 工具链 L2→L3 层，0.4.0）
  *
  * 语言能力一览：
  *   1. 补全（E2 之前既有）：指令 / 过滤器 / is 测试（providers/completion.js）
@@ -13,6 +13,12 @@
  *   5. 文档大纲（E3）：块配对层级 Symbol（providers/document-symbols.js）
  *   6. 代码折叠（E5）：块起止行 + literal 保护区 + 跨行注释
  *      （providers/folding-ranges.js）
+ *   7. 定义跳转（E4）：include/extends/template 路径跳模板文件、call 宏名
+ *      跳同文档 macro 定义（providers/definition.js；基准目录 zpte.tplDir，
+ *      留空回退工作区根目录）
+ *   8. 渲染预览（E6）：命令 zpte.preview + 编辑器标题按钮，spawn php 调引擎
+ *      outString 渲染当前模板，Webview 沙箱展示（providers/preview.js；
+ *      模板目录 zpte.tplDir、变量 zpte.previewVars，保存自动刷新）
  *
  * 共享底座：providers/common.js（数据视图）、providers/scanner.js（定界符
  * 配置解析与文档扫描）。全部清单来自 data/zpte.json（唯一数据源，漂移由
@@ -28,6 +34,8 @@ const { ZpteDiagnosticPipeline } = require('./providers/diagnostics');
 const { SemanticTokensRegistration } = require('./providers/semantic-tokens');
 const { ZpteDocumentSymbolProvider } = require('./providers/document-symbols');
 const { ZpteFoldingRangeProvider } = require('./providers/folding-ranges');
+const { ZpteDefinitionProvider } = require('./providers/definition');
+const { ZptePreviewController } = require('./providers/preview');
 
 /**
  * 扩展激活入口
@@ -46,7 +54,9 @@ function activate(context) {
     vscode.languages.registerHoverProvider(selector, new ZpteHoverProvider()),
     // E3 文档大纲 / E5 代码折叠（定界符感知，仅 zpte 语言）
     vscode.languages.registerDocumentSymbolProvider(selector, new ZpteDocumentSymbolProvider()),
-    vscode.languages.registerFoldingRangeProvider(selector, new ZpteFoldingRangeProvider())
+    vscode.languages.registerFoldingRangeProvider(selector, new ZpteFoldingRangeProvider()),
+    // E4 定义跳转（路径/宏名语义对齐引擎，定界符感知）
+    vscode.languages.registerDefinitionProvider(selector, new ZpteDefinitionProvider())
   );
 
   // E2 语义 token：自定义定界符组合时动态注册，默认组合时注销（TextMate 兜底）
@@ -54,6 +64,10 @@ function activate(context) {
 
   // E1 结构诊断：open/save 触发 spawn php，close 清除（目标语言判定在 pipeline 内部）
   new ZpteDiagnosticPipeline().register(context);
+
+  // E6 渲染预览：命令 zpte.preview + 标题按钮（package.json contributes.menus），
+  // 保存当前预览文档自动刷新
+  new ZptePreviewController().register(context);
 }
 
 /**

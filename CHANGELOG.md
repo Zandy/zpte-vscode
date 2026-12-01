@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.4.0（2026-12-01）
+
+T3 工具链 L3 层：定义跳转 / 渲染预览。
+
+- **定义跳转（E4）**：新增 DefinitionProvider（providers/definition.js）——
+  `<!--{template child.htm}-->` / `<!--{extends base.htm}-->`（含
+  `'base.htm'`、`"base.htm"` 引号形态）路径跳到 tplDir 下对应模板文件
+  （outCache 语义：相对 tplDir 根解析、无 `.htm`/`.html` 扩展名自动补
+  `.htm`、支持子目录）；`<!--{include helper.php}-->` / `<!--{include_once
+  helper.php}-->` 按 `tplDir . 路径` 直拼语义跳转（不补扩展名）；`<!--{call
+  name="x"}-->` 宏名跳到同文档 `<!--{macro name="x"}-->` 定义处（引擎宏
+  注册表按模板文件独立，故仅同文档匹配）。目标不存在、含 `$` 的动态路径、
+  literal 字面块内均静默不跳转。基准目录 `zpte.tplDir`（新增配置），留空
+  回退工作区根目录 → 文档目录。定界符感知（复用 providers/scanner.js，
+  自定义定界符组合同样可用）
+- **渲染预览（E6）**：新增命令 `zpte.preview`（编辑器标题按钮 + 命令面板，
+  providers/preview.js）——当前文档先保存，spawn php 子进程以引擎实例 API
+  `new Zandy_Template_Engine(array('tplDir' => zpte.tplDir, 'cacheDir' =>
+  系统临时目录))->outString($name, $vars)` 渲染，stdout 捕获后经 Webview
+  展示；模板名为文档相对 `zpte.tplDir` 的相对路径，变量来自新配置
+  `zpte.previewVars`（JSON 对象字符串，默认 `"{}"`）。Webview 沙箱：
+  `enableScripts: false` + `localResourceRoots: []` + CSP `script-src
+  'none'`（只展示渲染结果，模板内联样式可用）。容错不弹系统错误：引擎
+  halt（退出码 255）/ php 进程失败 / 超时（10s）/ `zpte.previewVars` 非法
+  JSON / 文档不在 tplDir 内均在 Webview 内错误面板展示；tplDir / enginePath
+  未配置时信息提示（附「打开设置」动作）。保存当前预览文档自动刷新，
+  预览文档关闭即收回面板
+- **配置**：新增 `zpte.tplDir`（模板根目录，定义跳转与渲染预览共用）、
+  `zpte.previewVars`（预览注入变量 JSON）
+- **验证**：新增 `scripts/smoke-e46.mjs` 永久冒烟（vscode 桩
+  scripts/vscode-stub.cjs + 真实引擎 php 进程端到端：E4 路径/宏跳转断言、
+  E6 渲染输出与错误分支断言）；`scripts/check-structure.mjs` 升级覆盖
+  0.4.0 贡献点（8 配置键、definition provider 注册、zpte.preview 命令与
+  editor/title + commandPalette 菜单、Webview 沙箱安全项）
+
 ## 0.3.0（2026-12-01）
 
 T3 工具链 L3 层：诊断集成 / 定界符感知 / 文档大纲 / 代码折叠。

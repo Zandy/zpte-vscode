@@ -1,6 +1,6 @@
 # ZPTE Templates for VSCode
 
-ZPTE（Zandy_Template）模板引擎的编辑器支持：语法高亮 + 结构片段 + 智能补全与悬停文档 + 引擎结构诊断 + 定界符感知 + 大纲与折叠。
+ZPTE（Zandy_Template）模板引擎的编辑器支持：语法高亮 + 结构片段 + 智能补全与悬停文档 + 引擎结构诊断 + 定界符感知 + 大纲与折叠 + 定义跳转 + 渲染预览。
 
 ## 特性
 
@@ -23,13 +23,26 @@ ZPTE（Zandy_Template）模板引擎的编辑器支持：语法高亮 + 结构�
 - **文档大纲（E3）**：块配对层级大纲——if/loop/switch/macro/block 等块指令、
   elseif/else/case/default 等分支标记按语义 SymbolKind 展示，顶层为模板名
 - **代码折叠（E5）**：块起止行折叠区间 + literal 保护区折叠 + 跨行模板注释折叠
+- **定义跳转（E4）**：`<!--{template child.htm}-->`、`<!--{extends base.htm}-->`
+  （含引号形态）、`<!--{include helper.php}-->` / `<!--{include_once …}-->`
+  光标在路径上跳到 tplDir 下对应文件（相对 tplDir 根解析、无扩展名自动补
+  `.htm`（template/extends）、支持子目录）；`<!--{call name="x"}-->` 宏名
+  跳到同文档 `<!--{macro name="x"}-->` 定义处。目标不存在/动态路径/literal
+  内静默不跳转。基准目录 `zpte.tplDir`，留空回退工作区根目录
+- **渲染预览（E6）**：命令 `zpte.preview`（编辑器标题按钮 + 命令面板）——
+  当前文档保存后 spawn php 调引擎 `outString` 渲染，Webview 沙箱展示
+  （`enableScripts: false` + CSP `script-src 'none'`）；模板目录
+  `zpte.tplDir`、注入变量 `zpte.previewVars`；渲染失败（引擎 halt/超时/
+  变量 JSON 非法）在 Webview 内错误面板展示，保存当前预览文档自动刷新
 
 ## 配置（settings.json）
 
 | 键 | 默认值 | 说明 |
 |---|---|---|
-| `zpte.phpPath` | `"php"` | PHP 可执行文件路径（诊断用），绝对路径或 PATH 中的命令名 |
-| `zpte.enginePath` | `""` | 引擎 `Template.php` 绝对路径，指向后启用结构诊断；留空禁用 |
+| `zpte.phpPath` | `"php"` | PHP 可执行文件路径（诊断与渲染预览用），绝对路径或 PATH 中的命令名 |
+| `zpte.enginePath` | `""` | 引擎 `Template.php` 绝对路径，指向后启用结构诊断与渲染预览；留空禁用 |
+| `zpte.tplDir` | `""` | 模板根目录（绝对路径）。定义跳转按其解析路径（留空回退工作区根目录）；渲染预览将其作为引擎 `tplDir`（留空时预览提示配置） |
+| `zpte.previewVars` | `"{}"` | 渲染预览注入的模板变量（JSON 对象字符串，如 `{"name":"ZPTE"}`），渲染时作为 `outString` 的 vars 传入 |
 | `zpte.delimiters.logicLeft` | `"<!--{"` | 逻辑指令左定界符（须与引擎 `ZANDY_TEMPLATE_DELIMITER_LOGIC_LEFT` 一致） |
 | `zpte.delimiters.logicRight` | `"}-->"` | 逻辑指令右定界符（须与引擎常量一致） |
 | `zpte.delimiters.varLeft` | `"{"` | 变量输出左定界符（须与引擎常量一致） |
@@ -49,6 +62,22 @@ ZPTE（Zandy_Template）模板引擎的编辑器支持：语法高亮 + 结构�
 }
 ```
 
+## 命令
+
+| 命令 | 标题 | 说明 |
+|---|---|---|
+| `zpte.preview` | ZPTE：渲染预览当前模板 | 保存当前文档后 spawn php 调引擎渲染（模板目录 `zpte.tplDir`、变量 `zpte.previewVars`），结果在旁边栏 Webview 沙箱展示；编辑器标题栏有同款按钮（zpte/html 文档可见）。渲染失败在 Webview 内错误面板展示；保存当前预览文档自动刷新 |
+
+## 配置示例（渲染预览 + 定义跳转）
+
+```json
+{
+  "zpte.enginePath": "/var/www/myapp/vendor/zandy/php-template-engine/Template.php",
+  "zpte.tplDir": "/var/www/myapp/templates",
+  "zpte.previewVars": "{\"title\":\"预览标题\"}"
+}
+```
+
 ## 安装
 
 ### VSCode（vsix 侧载）
@@ -57,7 +86,7 @@ ZPTE（Zandy_Template）模板引擎的编辑器支持：语法高亮 + 结构�
 # 构建（需 Node.js 与 @vscode/vsce）
 npx @vscode/vsce package
 # 安装
-code --install-extension zpte-templates-0.3.0.vsix
+code --install-extension zpte-templates-0.4.0.vsix
 ```
 
 ### 数据漂移检测
@@ -77,6 +106,15 @@ package.json 贡献点与实现的一致性（配置键、语义 token 图例、
 
 ```bash
 node scripts/check-structure.mjs            # 或 npm run check-structure
+```
+
+### 冒烟测试（E4/E6 端到端）
+
+定义跳转与渲染预览提供永久冒烟脚本（vscode 桩 + 真实引擎 php 进程，
+需 PATH 中有 php）：
+
+```bash
+node scripts/smoke-e46.mjs
 ```
 
 ### 关联模板文件
@@ -125,6 +163,16 @@ node scripts/check-structure.mjs            # 或 npm run check-structure
   的文件内容（打开/保存时刷新，编辑中不实时校验）
 - **同位形态边界**：逻辑与输出同形（如都为 `{ }`）时，输出形态识别遵循引擎
   规则（`{$v}`/`{CONST}`/`{echo}` 等），静态文本中的花括号需配平，与引擎约束一致
+- **定义跳转路径形态**：`include` 为 PHP 文件裸路径形态（`<!--{include
+  helper.php}-->`，引擎不支持 `file="…"` 属性形态，跳转同样只认裸路径）；
+  含 `$` 的动态路径与 `<!--{macro x}-->` 简写调用形态（引擎不支持）均不跳转；
+  宏跳转只在**同一文档**内匹配 `call name="x"` → `macro name="x"`（引擎宏
+  注册表按模板文件独立）。`zpte.tplDir` 留空时跳转基准回退工作区根目录 →
+  文档目录，跨目录模板工程建议显式配置
+- **渲染预览**：按磁盘内容渲染（触发前自动保存）；编译缓存在系统临时目录
+  `zpte-vscode-preview-cache`；Webview 禁用一切脚本且不放行本地资源，
+  模板输出中的相对路径资源（css/img）不会被解析加载；`zpte.previewVars`
+  须为 JSON 对象字符串
 
 ## License
 
