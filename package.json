@@ -1,8 +1,8 @@
 {
   "name": "zpte-templates",
   "displayName": "ZPTE Templates",
-  "description": "ZPTE（Zandy_Template）模板语法支持——高亮、补全与悬停、引擎结构诊断、定界符感知着色、文档大纲与代码折叠、定义跳转与渲染预览",
-  "version": "0.4.0",
+  "description": "ZPTE（Zandy_Template）模板语法支持——LSP-first 架构：语义能力（诊断/补全/悬停/定义/大纲/折叠）由 zpte-language-server 单后端供给，扩展为标准 LSP client + 渲染预览",
+  "version": "0.5.0",
   "publisher": "zandy",
   "license": "MIT",
   "repository": {
@@ -10,7 +10,7 @@
     "url": "https://github.com/Zandy/zpte-vscode.git"
   },
   "engines": {
-    "vscode": "^1.60.0"
+    "vscode": "^1.91.0"
   },
   "main": "./extension.js",
   "activationEvents": [
@@ -25,11 +25,17 @@
     "zpte",
     "template",
     "php",
-    "html"
+    "html",
+    "lsp"
   ],
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
   "scripts": {
-    "check-data": "node scripts/check-data.mjs",
-    "check-structure": "node scripts/check-structure.mjs"
+    "build-server": "node scripts/build-server.mjs",
+    "check-structure": "node scripts/check-structure.mjs",
+    "smoke:lsp": "node scripts/smoke-lsp.mjs",
+    "smoke:preview": "node scripts/smoke-e46.mjs"
   },
   "contributes": {
     "languages": [
@@ -62,17 +68,32 @@
         "zpte.phpPath": {
           "type": "string",
           "default": "php",
-          "description": "PHP 可执行文件路径（模板结构诊断用）。可以是绝对路径或 PATH 中的命令名。"
+          "description": "PHP 可执行文件路径（语言服务器与渲染预览共用），绝对路径或 PATH 中的命令名。"
         },
         "zpte.enginePath": {
           "type": "string",
           "default": "",
-          "description": "引擎 Template.php 的绝对路径，用于模板结构诊断（validateDetailed）。留空禁用诊断；路径指向的文件必须存在。"
+          "description": "引擎 Template.php 的绝对路径：经 initializationOptions 下发语言服务器（结构诊断），渲染预览同样使用。留空时 server 回退同级引擎布局/环境变量，诊断静默降级。"
+        },
+        "zpte.tplDir": {
+          "type": "string",
+          "default": "",
+          "description": "模板根目录（绝对路径）。经 initializationOptions 下发语言服务器（定义跳转基准），渲染预览将其作为引擎 tplDir（留空时预览提示配置）。"
+        },
+        "zpte.serverPath": {
+          "type": "string",
+          "default": "",
+          "description": "zpte-language-server 仓库/工件目录（开发调试用）：非空时拉起 <该目录>/bin/zpte-lsp；留空使用扩展内置打包工件 server/（npm run build-server 生成）。"
+        },
+        "zpte.previewVars": {
+          "type": "string",
+          "default": "{}",
+          "description": "渲染预览注入的模板变量（JSON 对象字符串，如 {\"name\":\"ZPTE\"}），渲染时作为 outString 的 vars 传入引擎。"
         },
         "zpte.delimiters.logicLeft": {
           "type": "string",
           "default": "<!--{",
-          "description": "逻辑指令左定界符（大纲/折叠/自定义定界符着色用，须与引擎 ZANDY_TEMPLATE_DELIMITER_LOGIC_LEFT 一致）。"
+          "description": "逻辑指令左定界符（经 initializationOptions 下发语言服务器，须与引擎 ZANDY_TEMPLATE_DELIMITER_LOGIC_LEFT 一致）。"
         },
         "zpte.delimiters.logicRight": {
           "type": "string",
@@ -88,16 +109,6 @@
           "type": "string",
           "default": "}",
           "description": "变量输出右定界符（须与引擎 ZANDY_TEMPLATE_DELIMITER_VAR_RIGHT 一致）。"
-        },
-        "zpte.tplDir": {
-          "type": "string",
-          "default": "",
-          "description": "模板根目录（绝对路径）。定义跳转按其解析 template/extends/include 路径（留空回退工作区根目录）；渲染预览将其作为引擎 tplDir（留空时预览提示配置）。"
-        },
-        "zpte.previewVars": {
-          "type": "string",
-          "default": "{}",
-          "description": "渲染预览注入的模板变量（JSON 对象字符串，如 {\"name\":\"ZPTE\"}），渲染时作为 outString 的 vars 传入引擎。"
         }
       }
     },
@@ -122,45 +133,6 @@
           "when": "editorLangId == zpte || editorLangId == html"
         }
       ]
-    },
-    "semanticTokenTypes": [
-      {
-        "id": "directive",
-        "description": "ZPTE 指令名（if/loop/foreach…，不含闭合标签）"
-      },
-      {
-        "id": "directiveClose",
-        "description": "ZPTE 闭合指令名（/if、/loop…）"
-      },
-      {
-        "id": "output",
-        "description": "ZPTE 输出表达式（{$var} 的值段）"
-      },
-      {
-        "id": "filter",
-        "description": "ZPTE 管道过滤器名（|escape）"
-      },
-      {
-        "id": "string",
-        "description": "ZPTE 表达式内的字符串字面量"
-      },
-      {
-        "id": "comment-literal",
-        "description": "ZPTE 模板注释（<!--{* … *}-->，编译期移除）"
-      }
-    ],
-    "semanticTokenScopes": [
-      {
-        "language": "zpte",
-        "scopes": {
-          "directive": ["keyword.control.zpte"],
-          "directiveClose": ["keyword.control.zpte"],
-          "output": ["variable.other.zpte"],
-          "filter": ["entity.name.function.zpte"],
-          "string": ["string.quoted.double.zpte"],
-          "comment-literal": ["comment.block.zpte"]
-        }
-      }
-    ]
+    }
   }
 }

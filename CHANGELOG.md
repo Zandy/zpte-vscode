@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.5.0（2026-12-01）
+
+**业界标准架构迁移：扩展改为 LSP client，语义能力单后端化。**
+
+- **架构**：诊断/补全/悬停/定义/大纲/折叠/语义着色全部由独立后端
+  zpte-language-server（PHP，stdIO JSON-RPC 2.0）供给；扩展通过官方
+  `vscode-languageclient` 包（dependencies，v12.0.0）消费——
+  `LanguageClient`（documentSelector: zpte + html，输出通道「ZPTE
+  Language Server」），server 进程 `php <server>/bin/zpte-lsp`（复用
+  `zpte.phpPath`）。扩展内七份内联语义实现删除
+  （providers/completion|hover|definition|document-symbols|folding-ranges|
+  diagnostics|semantic-tokens.js 及其共享底座 common.js/scanner.js），
+  双实现漂移风险归零。`engines.vscode` 按依赖要求上调至 `^1.91.0`
+  （**破坏性**：不再支持更老的 VSCode）
+- **server 分发**：随扩展打包（业界标准）——新增 `npm run build-server`
+  （scripts/build-server.mjs）从 zpte-language-server 仓库复制
+  bin/ + src/ + data/ 到 `server/`（含 BUILD-INFO.txt 溯源），
+  .vscodeignore 不再忽略 node_modules（运行时依赖随包）；新配置
+  `zpte.serverPath`（默认空 = 内置工件，非空 = 外部 server，开发调试）。
+  php 不可用 / 工件缺失 → 中文错误提示（附「打开设置」），不中断渲染预览
+- **共享契约**：initializationOptions =
+  `{ zpte: { tplDir, enginePath, delimiters: {logicLeft, logicRight,
+  varLeft, varRight} } }`（全部沿用既有 zpte.* 配置组装；server 0.2.0 起
+  贯通 delimiters，0.1.x 忽略未知键）。`zpte.*` 配置变更 → 重启 server
+  （initializationOptions 在 initialize 时一次性下发）
+- **semanticTokens**：扩展零代码消费——vscode-languageclient 默认声明
+  dynamicRegistration，server 0.2.0 就绪后（legend
+  directive/directiveClose/output/filter/string/commentLiteral）动态注册
+  自动生效，与 TextMate 叠加（LSP 标准 augmentsSyntaxTokens）；package.json
+  的 semanticTokenTypes/semanticTokenScopes 贡献删除（legend 归属 server）
+- **数据单一来源移交**：扩展内嵌 data/zpte.json 与 scripts/check-data.mjs
+  删除（语言数据与漂移检测随语义后端移交 server 仓库；扩展残留副本即漂移）
+- **自留（VSCode 特有，不经 LSP）**：渲染预览（zpte.preview + Webview，
+  providers/preview.js）、TextMate grammar（高亮兜底）、片段、
+  language-configuration
+- **验证**：新增 scripts/smoke-lsp.mjs 永久冒烟——真实 JSON-RPC 打包工件
+  端到端（initialize 契约/能力断言、push 诊断、补全/悬停/定义/大纲/折叠、
+  -32601 协议边界、shutdown→exit 退出码 0）；smoke-e46.mjs 精简为 E6 预览
+  专用（E4 断言由 LSP 冒烟覆盖）；check-structure.mjs 重写为 0.5.0 断言
+  （server 工件完整、装配代码存在、双实现残留为零、engines 一致性）
+
+**破坏性变化**：语义能力（诊断/补全/悬停/定义/大纲/折叠/语义着色）由
+server 供给，诊断时机/补全内容/悬停文档等行为与 zpte-language-server
+版本绑定（server 升级即全 IDE 生效）；VSCode 最低版本升至 1.91；
+`data/zpte.json` 与 `check-data` 工作流自扩展移除。
+
 ## 0.4.0（2026-12-01）
 
 T3 工具链 L3 层：定义跳转 / 渲染预览。
