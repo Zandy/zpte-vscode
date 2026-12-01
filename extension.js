@@ -1,40 +1,34 @@
 'use strict';
 
 /**
- * ZPTE 模板语言 IDE 支持（T3 工具链 L2→L3 层，0.4.0）
+ * ZPTE 模板语言 IDE 支持——LSP-first 架构（0.5.0）
  *
- * 语言能力一览：
- *   1. 补全（E2 之前既有）：指令 / 过滤器 / is 测试（providers/completion.js）
- *   2. 悬停文档（既有）：指令 / 过滤器 / is 类型（providers/hover.js）
- *   3. 结构诊断（E1）：spawn php 调引擎 validateDetailed，打开/保存时刷新
- *      （providers/diagnostics.js；由 zpte.enginePath 启用，默认禁用）
- *   4. 定界符感知着色（E2）：自定义定界符组合时注册 SemanticTokensProvider
- *      （providers/semantic-tokens.js；默认组合走 TextMate 兜底）
- *   5. 文档大纲（E3）：块配对层级 Symbol（providers/document-symbols.js）
- *   6. 代码折叠（E5）：块起止行 + literal 保护区 + 跨行注释
- *      （providers/folding-ranges.js）
- *   7. 定义跳转（E4）：include/extends/template 路径跳模板文件、call 宏名
- *      跳同文档 macro 定义（providers/definition.js；基准目录 zpte.tplDir，
- *      留空回退工作区根目录）
- *   8. 渲染预览（E6）：命令 zpte.preview + 编辑器标题按钮，spawn php 调引擎
- *      outString 渲染当前模板，Webview 沙箱展示（providers/preview.js；
- *      模板目录 zpte.tplDir、变量 zpte.previewVars，保存自动刷新）
+ * 业界标准架构：语义能力单后端化。诊断/补全/悬停/定义/大纲/折叠/语义着色
+ * 全部由独立后端 zpte-language-server（PHP，stdIO JSON-RPC）供给，本扩展是
+ * 标准 LSP client（vscode-languageclient 官方包）+ VSCode 特有能力的组合：
  *
- * 共享底座：providers/common.js（数据视图）、providers/scanner.js（定界符
- * 配置解析与文档扫描）。全部清单来自 data/zpte.json（唯一数据源，漂移由
- * scripts/check-data.mjs 检测，结构贡献点由 scripts/check-structure.mjs 校验）。
- * 运行时不依赖 VSCode API 之外的任何第三方包。
+ *   1. LSP client（providers/language-client.js）：拉起 `php server/bin/zpte-lsp`
+ *      （zpte.phpPath 复用；zpte.serverPath 可指向外部 server），初始化选项按
+ *      共享契约从 configuration 组装（zpte.tplDir / zpte.enginePath /
+ *      zpte.delimiters.*）。semanticTokens 由 vscode-languageclient 默认的
+ *      dynamicRegistration 消费——server 0.2.0 就绪后自动生效（legend 由
+ *      server 下发，与 TextMate 叠加为 LSP 标准行为），扩展零代码。
+ *   2. 渲染预览（E6，VSCode 特有，不经 LSP）：providers/preview.js
+ *      （命令 zpte.preview + Webview 沙箱，spawn php 调引擎 outString）。
+ *   3. 清单贡献（静态，零代码）：TextMate grammar（高亮兜底）/ 片段 /
+ *      language-configuration。
+ *
+ * 0.4.0 及之前的内联语义 provider（completion/hover/definition/
+ * document-symbols/folding-ranges/diagnostics/semantic-tokens/common/scanner）
+ * 已全部删除——漂移风险归零，行为与 server 版本绑定（见 CHANGELOG 0.5.0）。
+ *
+ * server 工件随扩展打包（server/ 目录，scripts/build-server.mjs 从
+ * zpte-language-server 仓库复制）；server 仓库另被 Zed/Neovim/JetBrains 等
+ * 通用 LSP client 直接消费（README 架构章节有消费矩阵）。
  */
 
 const vscode = require('vscode');
-const { LANGUAGE_ID, TRIGGER_CHARACTERS } = require('./providers/common');
-const { ZpteCompletionProvider } = require('./providers/completion');
-const { ZpteHoverProvider } = require('./providers/hover');
-const { ZpteDiagnosticPipeline } = require('./providers/diagnostics');
-const { SemanticTokensRegistration } = require('./providers/semantic-tokens');
-const { ZpteDocumentSymbolProvider } = require('./providers/document-symbols');
-const { ZpteFoldingRangeProvider } = require('./providers/folding-ranges');
-const { ZpteDefinitionProvider } = require('./providers/definition');
+const { createLanguageClient } = require('./providers/language-client');
 const { ZptePreviewController } = require('./providers/preview');
 
 /**
@@ -42,36 +36,36 @@ const { ZptePreviewController } = require('./providers/preview');
  * @param {vscode.ExtensionContext} context 扩展上下文
  */
 function activate(context) {
-  const selector = { language: LANGUAGE_ID };
+  // 1) LSP client：语义能力单后端（体检失败时返回 null，预览不受影响）
+  createLanguageClient(context)
+    .then((client) => {
+      if (!client) {
+        return;
+      }
+      context.subscriptions.push(client);
+      client.start();
 
-  context.subscriptions.push(
-    // 补全 + 悬停（触发字符按默认定界符设计，见 README 已知限制）
-    vscode.languages.registerCompletionItemProvider(
-      selector,
-      new ZpteCompletionProvider(),
-      ...TRIGGER_CHARACTERS
-    ),
-    vscode.languages.registerHoverProvider(selector, new ZpteHoverProvider()),
-    // E3 文档大纲 / E5 代码折叠（定界符感知，仅 zpte 语言）
-    vscode.languages.registerDocumentSymbolProvider(selector, new ZpteDocumentSymbolProvider()),
-    vscode.languages.registerFoldingRangeProvider(selector, new ZpteFoldingRangeProvider()),
-    // E4 定义跳转（路径/宏名语义对齐引擎，定界符感知）
-    vscode.languages.registerDefinitionProvider(selector, new ZpteDefinitionProvider())
-  );
+      // zpte.* 配置变更 → 重启 server（initializationOptions 在 initialize
+      // 时一次性下发，server 0.1.x 不做运行时配置热更）
+      context.subscriptions.push(
+        vscode.workspace.onDidChangeConfiguration((event) => {
+          if (event.affectsConfiguration('zpte') && client.isRunning()) {
+            client.restart();
+          }
+        })
+      );
+    })
+    .catch((error) => {
+      // LanguageClient 构造异常兜底：中文提示，不中断扩展其余能力
+      vscode.window.showErrorMessage(`ZPTE 语言服务器启动失败：${error.message}`);
+    });
 
-  // E2 语义 token：自定义定界符组合时动态注册，默认组合时注销（TextMate 兜底）
-  new SemanticTokensRegistration(selector).register(context);
-
-  // E1 结构诊断：open/save 触发 spawn php，close 清除（目标语言判定在 pipeline 内部）
-  new ZpteDiagnosticPipeline().register(context);
-
-  // E6 渲染预览：命令 zpte.preview + 标题按钮（package.json contributes.menus），
-  // 保存当前预览文档自动刷新
+  // 2) 渲染预览（VSCode 特有，不经 LSP）
   new ZptePreviewController().register(context);
 }
 
 /**
- * 扩展停用入口（订阅随 context 自动释放）
+ * 扩展停用入口（LanguageClient 随 context.subscriptions 自动 stop/dispose）
  */
 function deactivate() {}
 

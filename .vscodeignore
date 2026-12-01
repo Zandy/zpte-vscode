@@ -1,5 +1,13 @@
+# 开发件不随 vsix 分发
 .git/**
 .gitignore
 CHANGELOG.md
 scripts/**
 **/*.vsix
+.vscode-test/**
+
+# 注意：node_modules 不再忽略——vscode-languageclient（package.json
+# dependencies）是运行时依赖，vsce 按依赖树随包分发（0.5.0 LSP-first）
+# server/（内置语言服务器工件）与 snippets/、syntaxes/ 正常打包
+*.vsix
+.DS_Store
