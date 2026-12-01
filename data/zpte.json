@@ -1,7 +1,7 @@
 {
   "$comment": "ZPTE 模板语言补全/悬停的唯一数据源。清单须与引擎仓库 php-template-engine 保持一致：Template.php 的 testTypeNames()、registerDirective 内置保留清单，以及 plugins/*.php 的 registerFunction/registerDirective 注册名。漂移检测见 scripts/check-data.mjs。",
   "languageId": "zpte",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "delimiters": {
     "logic": ["<!--{", "}-->"],
     "output": ["{", "}"],

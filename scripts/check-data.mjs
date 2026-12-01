@@ -244,6 +244,17 @@ for (const file of pluginFiles) {
   }
 }
 
+// 引擎共享实现中的插件指令（F-02 重构：extends 的首行匹配由插件的
+// "extends\\s" 字面量改为 Template.php 的 matchLeadingExtends()，按调用
+// 归属把 extends 标注为 template-inheritance 插件指令）
+const mleIndex = templateSource.indexOf('function matchLeadingExtends');
+if (mleIndex !== -1) {
+  const segment = templateSource.slice(mleIndex, mleIndex + 1200);
+  if (/\/\^extends\\s/.test(segment)) {
+    addSource(expectedDirectives, 'extends', 'template-inheritance');
+  }
+}
+
 /* ------------------------------ 数据侧校验 ------------------------------ */
 
 const directives = Array.isArray(data.directives) ? data.directives : [];
