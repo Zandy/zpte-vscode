@@ -2,10 +2,35 @@
   "scopeName": "text.html.zpte",
   "name": "ZPTE",
   "patterns": [
-    { "include": "#zpte-comment" },
-    { "include": "#zpte-directive" },
-    { "include": "#zpte-output" },
-    { "include": "text.html" }
+    {
+      "name": "comment.block.zpte-fence",
+      "comment": "markdown 代码栅栏展示上下文——栅栏内指令/输出标签逐字不解析（与引擎 literal 化语义一致）",
+      "begin": "^[ \\t]*(`{3,}|~{3,})[^`\\r\\n]*$",
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.begin.zpte"
+        }
+      },
+      "end": "^[ \\t]*\\1[ \\t]*$",
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.end.zpte"
+        }
+      },
+      "patterns": []
+    },
+    {
+      "include": "#zpte-comment"
+    },
+    {
+      "include": "#zpte-directive"
+    },
+    {
+      "include": "#zpte-output"
+    },
+    {
+      "include": "text.html"
+    }
   ],
   "repository": {
     "zpte-comment": {
@@ -13,18 +38,36 @@
       "name": "comment.block.zpte",
       "begin": "<!--\\{\\*",
       "end": "\\*\\}-->",
-      "beginCaptures": { "0": { "name": "punctuation.definition.comment.begin.zpte" } },
-      "endCaptures": { "0": { "name": "punctuation.definition.comment.end.zpte" } }
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.begin.zpte"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.comment.end.zpte"
+        }
+      }
     },
     "zpte-directive": {
       "comment": "逻辑指令 <!--{...}-->（if/loop/foreach/switch/trans 等）",
       "begin": "<!--\\{",
       "end": "\\}-->",
-      "beginCaptures": { "0": { "name": "punctuation.definition.tag.begin.zpte" } },
-      "endCaptures": { "0": { "name": "punctuation.definition.tag.end.zpte" } },
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.begin.zpte"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.tag.end.zpte"
+        }
+      },
       "contentName": "meta.embedded.block.zpte",
       "patterns": [
-        { "include": "#zpte-directive-body" }
+        {
+          "include": "#zpte-directive-body"
+        }
       ]
     },
     "zpte-directive-body": {
@@ -55,7 +98,10 @@
           "begin": "\"",
           "end": "\"",
           "patterns": [
-            { "name": "constant.character.escape.zpte", "match": "\\\\." }
+            {
+              "name": "constant.character.escape.zpte",
+              "match": "\\\\."
+            }
           ]
         },
         {
@@ -64,7 +110,10 @@
           "begin": "'",
           "end": "'",
           "patterns": [
-            { "name": "constant.character.escape.zpte", "match": "\\\\." }
+            {
+              "name": "constant.character.escape.zpte",
+              "match": "\\\\."
+            }
           ]
         },
         {
@@ -83,11 +132,21 @@
       "comment": "花括号输出 {$var} / {expr|filter} / {echo expr} / {date \"fmt\"} / {CONST} / {LANG key}——lookahead 排除 CSS（{prop:value} 形态）",
       "begin": "\\{(?![a-z-]+\\s*:)(?=[\\$A-Za-z_])",
       "end": "\\}",
-      "beginCaptures": { "0": { "name": "punctuation.definition.variable.begin.zpte" } },
-      "endCaptures": { "0": { "name": "punctuation.definition.variable.end.zpte" } },
+      "beginCaptures": {
+        "0": {
+          "name": "punctuation.definition.variable.begin.zpte"
+        }
+      },
+      "endCaptures": {
+        "0": {
+          "name": "punctuation.definition.variable.end.zpte"
+        }
+      },
       "contentName": "meta.embedded.output.zpte",
       "patterns": [
-        { "include": "#zpte-directive-body" },
+        {
+          "include": "#zpte-directive-body"
+        },
         {
           "comment": "过滤器（|name 与 |name:args）",
           "name": "entity.name.function.zpte",
