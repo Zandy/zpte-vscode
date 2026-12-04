@@ -2,6 +2,6 @@
 来源仓库：/private/var/www/zandy/zpte-language-server
 来源提交：dc72d446f783cdca51c6f7c10f22eef6777ba47f
 导出方式：工作树复制
-复制时间：2026-12-04T12:43:56.739Z
+复制时间：2026-12-04T13:17:49.761Z
 工件目录：bin、src、data（共 12 个文件）
 运行时选择：zpte.serverPath 非空用外部 server，否则用本目录（providers/language-client.js）

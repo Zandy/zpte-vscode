@@ -1,4 +1,9 @@
-# Changelog
+## 0.5.2（2026-12-04）
+
+- 语义着色：zpte-language-server 0.3.1 的 semanticTokens 图例新增标准
+  `keyword`；`loop`/`foreach`/`custom-loop` 的 `as`、`template` 的 `with`
+  在开启语义着色时与 TextMate 一致（Zed/Neovim 等 LSP 客户端同受益）。
+- server/ 工件重新导出（0.3.1）。
 
 ## 0.5.1（2026-12-04）
 

@@ -359,8 +359,8 @@ async function main() {
     if (caps.semanticTokensProvider) {
       const legendTypes = caps.semanticTokensProvider.legend ? caps.semanticTokensProvider.legend.tokenTypes : [];
       assert(
-        JSON.stringify(legendTypes) === JSON.stringify(['directive', 'directiveClose', 'output', 'filter', 'string', 'comment-literal']),
-        'semanticTokens legend 应与 server 实发一致（directive/directiveClose/output/filter/string/comment-literal）'
+        JSON.stringify(legendTypes) === JSON.stringify(['directive', 'directiveClose', 'output', 'filter', 'string', 'comment-literal', 'keyword']),
+        'semanticTokens legend 应与 server 实发一致（directive/directiveClose/output/filter/string/comment-literal/keyword）'
       );
     } else {
       skip('server 未声明 semanticTokensProvider（低于 0.2.0）——契约消费端已就绪（vscode-languageclient dynamicRegistration），能力声明后自动生效');

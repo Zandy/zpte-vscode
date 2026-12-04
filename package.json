@@ -2,7 +2,7 @@
   "name": "zpte-templates",
   "displayName": "ZPTE Templates",
   "description": "ZPTE（Zandy PHP Template Engine，类 Zandy_Template）模板语法支持——LSP-first 架构：语义能力（诊断/补全/悬停/定义/大纲/折叠）由 zpte-language-server 单后端供给，扩展为标准 LSP client + 渲染预览",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "publisher": "zandy",
   "license": "MIT",
   "repository": {
