@@ -159,10 +159,20 @@ async function smokeE6(engineDir) {
     'E6 tplDir 之外的文档应返回 null'
   );
 
-  // ⑦ Webview HTML：CSP 禁脚本 + 内容承载
-  const previewHtml = preview.buildPreviewHtml('<p>正文</p>');
-  assert(previewHtml.includes("script-src 'none'"), 'E6 预览 HTML 的 CSP 应包含 script-src \'none\'');
+  // ⑦ Webview HTML：nonce CSP + 内容承载 + 诊断覆盖层
+  const diagSample = [
+    { severity: 0, code: 'ZTE103', message: '交错嵌套——\'/loop\'（第 1 行）与最近未闭合的 \'if\'（第 1 行）不匹配', line: 0, character: 30 },
+    { severity: 1, code: '', message: '<script>alert(1)</script> 消息需转义', line: 2, character: 4 },
+  ];
+  const previewHtml = preview.buildPreviewHtml('<p>正文</p>', diagSample);
+  assert(previewHtml.includes("script-src 'nonce-"), 'E6 预览 HTML 的 CSP 应为 nonce 脚本放行');
+  assert(!previewHtml.includes("script-src 'none'"), 'E6 预览 HTML 不应再禁一切脚本（诊断跳转需要 postMessage）');
   assert(previewHtml.includes('<p>正文</p>'), 'E6 预览 HTML 应承载渲染结果');
+  assert(previewHtml.includes('id="zpte-diag"'), 'E6 预览 HTML 应包含诊断覆盖层容器');
+  assert(previewHtml.includes('dataset.line') && previewHtml.includes('"line":0,'), 'E6 覆盖层脚本应生成可点击坐标条目（dataset.line + 初始 JSON 坐标）');
+  assert(previewHtml.includes('acquireVsCodeApi'), 'E6 引导脚本应使用 acquireVsCodeApi');
+  assert(!previewHtml.includes('<script>alert'), 'E6 诊断消息中的脚本标记必须被转义');
+  assert(previewHtml.includes('\\u003c'), 'E6 诊断 JSON 数据中的 < 应转义为 \\u003c');
 
   // ⑧ 错误面板：HTML 转义
   const errorHtml = preview.buildErrorHtml('<b>危险</b> & "引号"');
@@ -170,7 +180,20 @@ async function smokeE6(engineDir) {
     errorHtml.includes('&lt;b&gt;危险&lt;/b&gt; &amp; &quot;引号&quot;'),
     'E6 错误面板应对错误文本做 HTML 转义'
   );
-  assert(errorHtml.includes("script-src 'none'"), 'E6 错误面板同样施加 CSP');
+  const errorHtml2 = preview.buildErrorHtml('引擎 halt 示例', diagSample);
+  assert(errorHtml2.includes("script-src 'nonce-"), 'E6 错误面板同样施加 nonce CSP');
+  assert(errorHtml2.includes('id="zpte-diag"'), 'E6 错误面板同样携带诊断覆盖层');
+
+  // ⑨ 脏内容直传渲染：content 非空时写 tplDir 临时文件渲染，finally 必删
+  result = await preview.renderTemplate({
+    ...base,
+    templateName: 'ok.htm',
+    content: 'X<!--{template partials/nav.htm}-->Y',
+  });
+  assert(result.ok === true, 'E6 脏内容渲染应成功');
+  assert(result.html === 'XNAVY', `E6 脏内容应参与渲染（include 链保持）（实际：${JSON.stringify(result.html)}）`);
+  const stale = fs.readdirSync(tplDir).filter((f) => f.startsWith(preview.DIRTY_PREFIX));
+  assert(stale.length === 0, `E6 脏内容临时文件渲染后必须清理（残留：${JSON.stringify(stale)}）`);
 
   // 清理引擎预览缓存目录（系统临时区，不污染工作区）
   fs.rmSync(path.join(os.tmpdir(), preview.CACHE_DIR_NAME), { recursive: true, force: true });

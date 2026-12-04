@@ -115,6 +115,16 @@
           "type": "string",
           "default": "}",
           "description": "变量输出右定界符（须与引擎 ZANDY_TEMPLATE_DELIMITER_VAR_RIGHT 一致）。"
+        },
+        "zpte.preview.liveReload": {
+          "type": "boolean",
+          "default": true,
+          "description": "渲染预览热刷新：编辑未保存内容时防抖重渲染（脏内容经临时文件参与渲染，不触碰磁盘原文件）。保存仍即时刷新。"
+        },
+        "zpte.preview.liveReloadDelay": {
+          "type": "number",
+          "default": 800,
+          "description": "热刷新防抖毫秒数（200–5000，默认 800）：停顿超过该时长才发起重渲染，避免每个按键都 spawn php。"
         }
       }
     },

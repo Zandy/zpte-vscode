@@ -1,11 +1,20 @@
 ## 0.6.0（2026-12-05）
 
+- 渲染预览增强（扩展自身）：
+  - 诊断覆盖层：预览页顶部列出当前文档全部诊断（LSP 结构诊断），
+    点击条目跳回编辑器对应位置（光标落位 + reveal）；
+  - 输入防抖热刷新：未保存的编辑内容经临时文件参与渲染（不触碰磁盘
+    原文件），停顿 800ms（可配 `zpte.preview.liveReloadDelay`）即刷新；
+    `zpte.preview.liveReload` 可整体关闭；保存仍即时刷新；
+  - Webview 切换为 nonce CSP（`script-src 'nonce-…'`）+ postMessage
+    增量更新（保留滚动位置）；诊断数据经不可执行 JSON 通道传递；
 - server 工件升级 zpte-language-server 0.5.0：新增 `textDocument/references`
   （block 名继承链内 / 宏名全局 / include 路径引用查找）；
   codeAction quickfix 扩展（with 缺 "=" 补齐、交错嵌套相邻闭合交换）；
   新增模板格式化（保守块结构缩进）；
   修复路径参数偏移差一与符号链接路径口径（macOS /var → /private/var）。
-- semanticTokens 不变；扩展自身零改动，全部为 server 侧能力。
+- server 同步新增：documentLink 惰性 resolve（大 tplDir）、semanticTokens
+  `declaration` 修饰符（块/宏定义名）、references `includeDeclaration=false`。
 
 ## 0.5.3（2026-12-05）
 
