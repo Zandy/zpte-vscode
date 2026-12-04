@@ -35,14 +35,20 @@
     "build-server": "node scripts/build-server.mjs",
     "check-structure": "node scripts/check-structure.mjs",
     "smoke:lsp": "node scripts/smoke-lsp.mjs",
-    "smoke:preview": "node scripts/smoke-e46.mjs"
+    "smoke:preview": "node scripts/smoke-e46.mjs",
+    "smoke:grammar": "node scripts/smoke-grammar.mjs"
   },
   "contributes": {
     "languages": [
       {
         "id": "zpte",
-        "aliases": ["ZPTE", "zpte"],
-        "extensions": [".zpte"],
+        "aliases": [
+          "ZPTE",
+          "zpte"
+        ],
+        "extensions": [
+          ".zpte"
+        ],
         "configuration": "./language-configuration.json"
       }
     ],
@@ -134,5 +140,9 @@
         }
       ]
     }
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.0"
   }
 }
