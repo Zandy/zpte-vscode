@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1（2026-12-04）
+
+- TextMate 语法：指令关键字补 `as` / `with`（`loop ... as ...`、
+  `template ... with {...}`）——与 JetBrains 语法同源对齐；
+  grammar 冒烟 6/6 通过。
+- 无行为/API 变化，纯语法着色修正。
+
 ## 0.5.0（2026-12-01）
 
 **业界标准架构迁移：扩展改为 LSP client，语义能力单后端化。**

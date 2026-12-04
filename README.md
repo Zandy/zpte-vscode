@@ -99,7 +99,7 @@ node scripts/check-structure.mjs   # 结构自检（贡献点 + server 工件 + 
 node scripts/smoke-lsp.mjs         # LSP 端到端冒烟（真实 JSON-RPC × 打包工件）
 node scripts/smoke-e46.mjs         # 渲染预览冒烟（真实引擎 php 进程）
 npx @vscode/vsce package   # 打包 vsix（server/ 与 node_modules 随包分发）
-code --install-extension zpte-templates-0.5.0.vsix
+code --install-extension zpte-templates-0.5.1.vsix
 ```
 
 server 工件版本见 `server/BUILD-INFO.txt`（来源仓库/提交/复制时间）。
