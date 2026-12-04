@@ -1,3 +1,12 @@
+## 0.6.0（2026-12-05）
+
+- server 工件升级 zpte-language-server 0.5.0：新增 `textDocument/references`
+  （block 名继承链内 / 宏名全局 / include 路径引用查找）；
+  codeAction quickfix 扩展（with 缺 "=" 补齐、交错嵌套相邻闭合交换）；
+  新增模板格式化（保守块结构缩进）；
+  修复路径参数偏移差一与符号链接路径口径（macOS /var → /private/var）。
+- semanticTokens 不变；扩展自身零改动，全部为 server 侧能力。
+
 ## 0.5.3（2026-12-05）
 
 - server 工件升级 zpte-language-server 0.4.0：新增 8 个 LSP 能力——
