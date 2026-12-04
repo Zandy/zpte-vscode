@@ -70,7 +70,7 @@ try {
   process.exit(1);
 }
 
-assert(pkg.version === '0.5.0', `package.json version 应为 0.5.0（当前 ${pkg.version}）`);
+assert(/^\d+\.\d+\.\d+$/.test(pkg.version), `package.json version 应为语义化版本（当前 ${pkg.version}）`);
 assert(pkg.main === './extension.js', 'package.json main 应为 ./extension.js');
 assert(
   Array.isArray(pkg.activationEvents) &&
@@ -349,7 +349,7 @@ assert(
 /* ---------------- CHANGELOG / README ---------------- */
 
 const changelog = fs.readFileSync(path.join(EXT_ROOT, 'CHANGELOG.md'), 'utf8');
-assert(changelog.includes('## 0.5.0'), 'CHANGELOG.md 应包含 0.5.0 段落');
+assert(changelog.includes(`## ${pkg.version}`), `CHANGELOG.md 应包含 ${pkg.version} 段落`);
 assert(changelog.includes('## 0.4.0'), 'CHANGELOG.md 应保留 0.4.0 段落');
 const readme = fs.readFileSync(path.join(EXT_ROOT, 'README.md'), 'utf8');
 for (const keyword of [
