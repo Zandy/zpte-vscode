@@ -1,3 +1,13 @@
+## 0.5.3（2026-12-05）
+
+- server 工件升级 zpte-language-server 0.4.0：新增 8 个 LSP 能力——
+  documentLink（include/extends 路径可点击）、documentHighlight（块指令同族
+  高亮）、codeAction quickfix（未闭合块补闭合 / 多余闭合删除）、formatting
+  （保守块结构缩进）、rename（block 继承链 / 宏全局）、workspace/symbol、
+  signatureHelp（过滤器 / 指令签名）、inlayHint（include 自动补 .htm 提示）；
+  semanticTokens 图例新增 `keyword`（`as`/`with` 关键字）。
+- 扩展自身零改动，全部为 server 侧能力。
+
 ## 0.5.2（2026-12-04）
 
 - 语义着色：zpte-language-server 0.3.1 的 semanticTokens 图例新增标准
