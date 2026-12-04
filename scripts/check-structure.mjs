@@ -109,6 +109,8 @@ const EXPECTED_CONFIG_KEYS = [
   'zpte.tplDir',
   'zpte.serverPath',
   'zpte.previewVars',
+  'zpte.preview.liveReload',
+  'zpte.preview.liveReloadDelay',
   'zpte.delimiters.logicLeft',
   'zpte.delimiters.logicRight',
   'zpte.delimiters.varLeft',
@@ -124,7 +126,7 @@ assert(
 const actualConfigKeys = Object.keys(configProperties || {}).sort();
 assert(
   JSON.stringify(actualConfigKeys) === JSON.stringify([...EXPECTED_CONFIG_KEYS].sort()),
-  `configuration 应恰好包含 9 键 ${EXPECTED_CONFIG_KEYS.join('、')}（实际：${actualConfigKeys.join('、') || '无'}）`
+  `configuration 应恰好包含 11 键 ${EXPECTED_CONFIG_KEYS.join('、')}（实际：${actualConfigKeys.join('、') || '无'}）`
 );
 
 // 默认值（定界符与 TextMate grammar / server 默认一致 = 引擎常量默认值）
@@ -196,20 +198,32 @@ assert(
   'providers/preview.js 应创建 Webview 面板（createWebviewPanel）'
 );
 assert(
-  /enableScripts:\s*false/.test(previewSource),
-  'providers/preview.js 应设置 enableScripts: false（禁用一切脚本）'
+  /enableScripts:\s*true/.test(previewSource),
+  'providers/preview.js 应设置 enableScripts: true（诊断跳转/热刷新需要 postMessage）'
 );
 assert(
   /localResourceRoots:\s*\[\]/.test(previewSource),
   'providers/preview.js 应设置 localResourceRoots: []（不放行本地资源）'
 );
 assert(
-  previewSource.includes("script-src 'none'"),
-  "providers/preview.js 的 CSP 应包含 script-src 'none'"
+  previewSource.includes("script-src 'nonce-"),
+  "providers/preview.js 的 CSP 应以 nonce 放行引导脚本（script-src 'nonce-…'）"
 );
 assert(
   previewSource.includes('onDidSaveTextDocument'),
   'providers/preview.js 应监听 onDidSaveTextDocument（保存自动刷新）'
+);
+assert(
+  previewSource.includes('onDidChangeTextDocument'),
+  'providers/preview.js 应监听 onDidChangeTextDocument（输入防抖热刷新）'
+);
+assert(
+  previewSource.includes('onDidChangeDiagnostics'),
+  'providers/preview.js 应监听 onDidChangeDiagnostics（诊断覆盖层实时刷新）'
+);
+assert(
+  previewSource.includes('acquireVsCodeApi'),
+  'providers/preview.js 引导脚本应使用 acquireVsCodeApi（postMessage 通道）'
 );
 
 /* ---------------- providers 目录精简（残留即漂移） ---------------- */
