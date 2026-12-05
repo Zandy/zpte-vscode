@@ -14,7 +14,10 @@
   新增模板格式化（保守块结构缩进）；
   修复路径参数偏移差一与符号链接路径口径（macOS /var → /private/var）。
 - server 同步新增：documentLink 惰性 resolve（大 tplDir）、semanticTokens
-  `declaration` 修饰符（块/宏定义名）、references `includeDeclaration=false`。
+  `declaration` 修饰符（块/宏定义名）+ `range` 行区间子集、references
+  `includeDeclaration=false`、pull 诊断（textDocument/diagnostic 双轨）、
+  completion `name="` 值上下文补全（block 继承链祖先块名 / macro-call
+  tplDir 宏名）。
 
 ## 0.5.3（2026-12-05）
 
