@@ -386,7 +386,10 @@ async function main() {
       (params) => params.uri === brokenUri && Array.isArray(params.diagnostics) && params.diagnostics.length > 0
     );
     const firstDiag = brokenDiag.diagnostics[0];
-    assert(String(firstDiag.code || '').startsWith('ZTE'), '诊断应携带 ZTE 错误码');
+    const diagCode = String(firstDiag.code || '');
+    assert(diagCode.startsWith('ZPTE'), '诊断应携带 ZPTE 规范错误码');
+    assert(firstDiag.legacyCode === undefined || String(firstDiag.legacyCode).startsWith('ZTE'),
+        'legacyCode（如随载荷下发）应为 ZTE 历史码');
     assert(firstDiag.range && firstDiag.range.start.line === 0, '诊断行号应映射到未闭合块所在行（0 基）');
 
     // ④ completion：`<!--{` 触发指令补全
