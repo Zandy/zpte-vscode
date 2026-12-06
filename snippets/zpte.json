@@ -131,5 +131,101 @@
     "prefix": "zpte-comment",
     "body": "<!--{* $0 *}-->",
     "description": "模板注释（编译时移除）"
+  },
+  "icu-plural": {
+    "prefix": "zpte-icuplural",
+    "body": [
+      "{\\$${1:n}, plural, =0 {${2:暂无评论}} one {${3:1 条评论}} other {${4:# 条评论}}}"
+    ],
+    "description": "ICU 复数块（v1.19：CLDR 类别，other 必需）"
+  },
+  "icu-select": {
+    "prefix": "zpte-icuselect",
+    "body": [
+      "{\\$${1:level}, select, admin {${2:管理员视图}} editor {${3:编辑视图}} other {${4:访客视图}}}"
+    ],
+    "description": "ICU 选择块（v1.19：精确匹配分支）"
+  },
+  "func-output": {
+    "prefix": "zpte-func",
+    "body": [
+      "{|${1:phpversion}}"
+    ],
+    "description": "{| 函数输出（v1.19：任意 PHP callable）"
+  },
+  "func-output-args": {
+    "prefix": "zpte-funcargs",
+    "body": [
+      "{|${1:date}:${2:'Y-m-d'}}"
+    ],
+    "description": "{| 函数输出带参数（v1.19）"
+  },
+  "component": {
+    "prefix": "zpte-component",
+    "body": [
+      "<!--{component name=\"${1:card.htm}\" ${2:title=\"${3:标题}\"}}-->",
+      "\t${4:默认槽内容}",
+      "\t<!--{slot name=\"${5:foot}\"}-->${6:具名槽内容}<!--{/slot}-->",
+      "<!--{/component}-->"
+    ],
+    "description": "组件调用（component/slot 插件：attrs + 默认槽 + 具名槽）"
+  },
+  "slot": {
+    "prefix": "zpte-slot",
+    "body": [
+      "<!--{slot name=\"${1:foot}\"}-->${2:内容}<!--{/slot}-->"
+    ],
+    "description": "具名槽注入（组件消费方）"
+  },
+  "set": {
+    "prefix": "zpte-set",
+    "body": [
+      "<!--{set \\$${1:name} = ${2:value}}-->"
+    ],
+    "description": "变量赋值"
+  },
+  "macro": {
+    "prefix": "zpte-macro",
+    "body": [
+      "<!--{macro ${1:名称}(${2:\\$a, \\$b})}-->",
+      "\t${3:宏体}",
+      "<!--{/macro}-->",
+      "<!--{${1:名称}(值一, 值二)}-->"
+    ],
+    "description": "宏定义 + 调用（macros 插件）"
+  },
+  "block-parent": {
+    "prefix": "zpte-blockparent",
+    "body": [
+      "<!--{block ${1:名称}}-->",
+      "\t${2:覆盖内容}<!--{parent}-->",
+      "<!--{/block}-->"
+    ],
+    "description": "块覆盖（含 parent 继承父内容）"
+  },
+  "when": {
+    "prefix": "zpte-when",
+    "body": [
+      "<!--{when ${1:条件}}-->",
+      "\t$0",
+      "<!--{end-when}-->"
+    ],
+    "description": "when 条件块（when-directive 插件，v1.19 收录）"
+  },
+  "custom-loop": {
+    "prefix": "zpte-customloop",
+    "body": [
+      "<!--{custom-loop \\$${1:rows} as \\$${2:item}}-->",
+      "\t${3:\\$item|json}",
+      "<!--{/custom-loop}-->"
+    ],
+    "description": "自定义循环（自定义处理器 + 空态分支支持）"
+  },
+  "debug-bar": {
+    "prefix": "zpte-debugbar",
+    "body": [
+      "<!--{debug-bar}-->"
+    ],
+    "description": "调试栏（debug-bar 插件：编译/渲染耗时与统计）"
   }
 }
