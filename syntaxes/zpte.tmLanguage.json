@@ -75,7 +75,7 @@
         {
           "comment": "指令名（含闭合 /if、else 形态 loop-else 等）",
           "name": "keyword.control.zpte",
-          "match": "(?<=^|\\s)/?(?:if|elseif|else|loop|loop-else|foreach|foreach-else|for|switch|case|default|break-case|break-default|literal|autoescape|trans|set|php|template|include|include_once|extends|block|parent|cache|when|end-when|as|with|component|slot|embed|debug-bar|macro|call|date-format|custom-loop|debug-info|seo_meta|seo_og|seo_jsonld)(?=\\\\s|$)"
+          "match": "(?<=^|\\s)/?(?:if|elseif|else|loop|loop-else|foreach|foreach-else|for|switch|case|default|break-case|break-default|literal|autoescape|trans|set|php|template|include|include_once|extends|block|parent|cache|when|end-when|as|with|component|slot|embed|debug-bar|macro|call|date-format|custom-loop|debug-info|seo_meta|seo_og|seo_jsonld)(?=\\s|$)"
         },
         {
           "comment": "is 测试（is empty / is not null / is int 等 9 类型）",
@@ -130,7 +130,7 @@
     },
     "zpte-output": {
       "comment": "花括号输出 {$var} / {expr|filter} / {echo expr} / {date \"fmt\"} / {CONST} / {LANG key}——lookahead 排除 CSS（{prop:value} 形态）",
-      "begin": "\\{(?![a-z-]+\\s*:)(?=[\\$A-Za-z_])",
+      "begin": "\\{(?![a-z-]+\\s*:)(?=[\\$A-Za-z_|])",
       "end": "\\}",
       "beginCaptures": {
         "0": {
@@ -146,6 +146,21 @@
       "patterns": [
         {
           "include": "#zpte-directive-body"
+        },
+        {
+          "comment": "ICU 复数/选择关键字（v1.19 plural/select 块）",
+          "match": "\\b(?:plural|select)\\b",
+          "name": "constant.numeric.zpte"
+        },
+        {
+          "comment": "ICU # 占位符（count 替换，v1.19）",
+          "match": "#",
+          "name": "constant.numeric.zpte"
+        },
+        {
+          "comment": "字符串字面量（echo/函数参数引号串）",
+          "match": "\"[^\\\"]*\"|'[^']*'",
+          "name": "string.quoted.zpte"
         },
         {
           "comment": "过滤器（|name 与 |name:args）",
