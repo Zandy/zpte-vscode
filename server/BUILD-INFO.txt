@@ -1,7 +1,7 @@
 # server 打包工件构建信息（由 scripts/build-server.mjs 生成，勿手改）
 来源仓库：/private/var/www/zandy/zpte-language-server
-来源提交：0d704bab44f2d64e0aae96c8d400801d7333f93b
+来源提交：a73249c7c564eb22dae213f27f360db3c445a40d
 导出方式：工作树复制
-复制时间：2026-12-06T09:41:37.830Z
+复制时间：2026-12-11T01:07:26.376Z
 工件目录：bin、src、data（共 21 个文件）
 运行时选择：zpte.serverPath 非空用外部 server，否则用本目录（providers/language-client.js）
