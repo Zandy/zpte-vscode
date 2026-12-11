@@ -48,7 +48,7 @@ items, hover documentation, definition-jump rules, semanticTokens legend) is def
 ## Features
 
 - **Semantic capabilities (LSP, supplied by the server)**: structural diagnostics
-  (ZTE100–ZTE107, pushed on open/change), completion for directives/filters/is tests,
+  (ZPTE1xx: ZPTE100–ZPTE107 / ZPTE110, pushed on open/change), completion for directives/filters/is tests,
   bilingual (Chinese/English) hover documentation, definition jumps for include/extends/
   template paths, block-paired outline and folding, semanticTokens (dynamically registered
   by server 0.2.0+, legend `directive/directiveClose/output/filter/string/
@@ -216,7 +216,7 @@ semanticTokens legend）以 [zpte-language-server 仓库](https://github.com/Zan
 
 ## 特性
 
-- **语义能力（LSP，server 供给）**：结构诊断（ZTE100–ZTE107，open/change
+- **语义能力（LSP，server 供给）**：结构诊断（ZPTE1xx：ZPTE100–ZPTE107 / ZPTE110，open/change
   push）、指令/过滤器/is 测试补全、中英双语文档悬停、include/extends/
   template 路径定义跳转、块配对大纲与折叠、semanticTokens（server 0.2.0+
   动态注册，legend `directive/directiveClose/output/filter/string/
