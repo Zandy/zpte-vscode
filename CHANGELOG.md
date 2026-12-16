@@ -2,6 +2,7 @@
 
 - 内置 server 同步 LSP 0.6.1（ICU `offset:N` 补全与正则适配）
 - snippets / 内置 server 语言数据：循环元数据变量名对齐 `$_zpte_loop`（引擎 v1.20.1 移除旧名）
+- 对齐引擎与 LSP 最新语言面：内置 server 重新导出（props、组件属性/cache/defer、embed 与 component 同权、闭合条目）；TextMate 语法补 `props` / `for-else` / `break` / `continue` 与裸 `defer` 属性；`macro` / `block-parent` 片段修正为 `name="…"` 合法形态，新增 `props`、组件 cache、组件 defer 片段；README 修正 CSP/enableScripts、片段数、安装版本示例，并注明预览为非流式 `outString()`，`defer`/event 不等于 `Zpte::stream()`
 
 ## 0.6.0（2026-12-05）
 

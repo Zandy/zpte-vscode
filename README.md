@@ -48,22 +48,30 @@ items, hover documentation, definition-jump rules, semanticTokens legend) is def
 ## Features
 
 - **Semantic capabilities (LSP, supplied by the server)**: structural diagnostics
-  (ZPTE1xx: ZPTE100–ZPTE107 / ZPTE110, pushed on open/change), completion for directives/filters/is tests,
-  bilingual (Chinese/English) hover documentation, definition jumps for include/extends/
-  template paths, block-paired outline and folding, semanticTokens (dynamically registered
+  (ZPTE1xx: ZPTE100–ZPTE107 / ZPTE110, pushed on open/change), completion for directives/filters/is tests/
+  component attributes/props types, bilingual (Chinese/English) hover documentation,
+  definition jumps for include/extends/template paths and component/embed `name="…"` paths,
+  block-paired outline and folding, semanticTokens (dynamically registered
   by server 0.2.0+, legend `directive/directiveClose/output/filter/string/
   commentLiteral`, layered on top of TextMate)
 - **Render preview (E6, VSCode-specific)**: command `zpte.preview` (editor title button +
-  command palette) — after the current document is saved, spawns php to render via the
-  engine's `outString` and shows the result in a sandboxed Webview
-  (`enableScripts: false` + CSP `script-src 'none'`); template dir `zpte.tplDir`,
-  injected variables `zpte.previewVars`; render failures are shown in an error panel
-  inside the Webview; saving the currently previewed document refreshes automatically
+  command palette) — renders the current document (saved content, or debounced unsaved
+  content via a temporary file) by spawning php to call the engine's **non-streaming**
+  `outString()` and shows the result in a sandboxed Webview (`enableScripts: true` with a
+  per-render nonce CSP `script-src 'nonce-…'` for the bootstrap script only, plus
+  `localResourceRoots: []`); template dir `zpte.tplDir`, injected variables
+  `zpte.previewVars`; render failures are shown in an error panel inside the Webview;
+  saving the currently previewed document (or editing with live reload) refreshes
+  automatically. The preview does not use `Zpte::stream()` / `Zpte::outStream()`:
+  component `defer` delivery and `defer="event"` SSE streams are not equivalent to
+  `Zpte::stream()` and are not streamed in the preview (`event` mode halts under
+  non-streaming `outString()`)
 - **Fallback highlighting (VSCode-specific)**: TextMate grammar — directives/outputs/
   template comments in distinct colors, with a CSS `{color:red}` lookahead guard;
   under custom delimiters LSP semanticTokens take over (server 0.2.0+)
-- **Structure snippets**: 16 skeletons such as zpte-if / zpte-loop / zpte-foreach /
-  zpte-switch (triggered by the `zpte-` prefix)
+- **Structure snippets**: 31 skeletons such as zpte-if / zpte-loop / zpte-foreach /
+  zpte-switch / zpte-props / zpte-componentcache / zpte-componentdefer (triggered by
+  the `zpte-` prefix)
 - **Editing aids**: language-configuration comment toggling, bracket matching, auto closing
 
 ## Dependencies
@@ -100,7 +108,7 @@ Configuration changes (`zpte.*`) take effect by restarting the language server
 
 | Command | Title | Description |
 |---|---|---|
-| `zpte.preview` | ZPTE: Render Preview Current Template | After the current document is saved, spawns php and renders via the engine, shown in a sandboxed Webview; same button on the editor title bar (visible for zpte/html); render failures are shown in an error panel inside the Webview |
+| `zpte.preview` | ZPTE: Render Preview Current Template | Spawns php and renders the current document via the engine's non-streaming `outString()`, shown in a sandboxed Webview; same button on the editor title bar (visible for zpte/html); render failures are shown in an error panel inside the Webview |
 
 ## Build / Install / Verify
 
@@ -111,7 +119,7 @@ node scripts/check-structure.mjs   # structure self-check (contribution points +
 node scripts/smoke-lsp.mjs         # LSP end-to-end smoke (real JSON-RPC × bundled artifacts)
 node scripts/smoke-e46.mjs         # render preview smoke (real engine php process)
 npx @vscode/vsce package   # package the vsix (server/ and node_modules ship with it)
-code --install-extension zpte-templates-0.6.0.vsix
+code --install-extension zpte-templates-0.6.1.vsix
 ```
 
 See `server/BUILD-INFO.txt` for the server artifact version (source repo/commit/copy time).
@@ -154,11 +162,16 @@ For the full syntax see `docs/syntax.md` in the engine repository.
 - **Config hot reload**: `zpte.*` changes take effect by restarting the language server
   (the server only reads initializationOptions); diagnostics/completion are briefly
   unavailable during the restart window
-- **Render preview**: renders from on-disk content (auto-saves before triggering); the
-  compile cache lives in the system temp directory `zpte-vscode-preview-cache`; the
-  Webview disables scripts and allows no local resources, so relative-path assets in
-  template output are not resolved or loaded; `zpte.previewVars` must be a JSON object
-  string
+- **Render preview**: calls the engine's **non-streaming** `outString()` (not
+  `Zpte::stream()`); renders from on-disk content or debounced unsaved content via a
+  temporary file; the compile cache lives in the system temp directory
+  `zpte-vscode-preview-cache`; the Webview enables scripts only for the per-render nonce
+  bootstrap script (`enableScripts: true`, diagnostics jump / live reload via
+  `postMessage`) and allows no local resources, so relative-path assets in template
+  output are not resolved or loaded; component `defer` delivery and `defer="event"` SSE
+  streams are not equivalent to `Zpte::stream()` and are not streamed in the preview
+  (`event` mode halts under non-streaming `outString()`); `zpte.previewVars` must be a
+  JSON object string
 - **Definition jump shape** (server implementation): `include` uses the bare
   PHP-file-path form (the engine does not support the `file="…"` attribute form);
   dynamic paths containing `$` are not jumped; jumps are unavailable when
@@ -217,20 +230,24 @@ semanticTokens legend）以 [zpte-language-server 仓库](https://github.com/Zan
 ## 特性
 
 - **语义能力（LSP，server 供给）**：结构诊断（ZPTE1xx：ZPTE100–ZPTE107 / ZPTE110，open/change
-  push）、指令/过滤器/is 测试补全、中英双语文档悬停、include/extends/
-  template 路径定义跳转、块配对大纲与折叠、semanticTokens（server 0.2.0+
-  动态注册，legend `directive/directiveClose/output/filter/string/
+  push）、指令/过滤器/is 测试/组件属性/props 类型补全、中英双语文档悬停、include/extends/
+  template 路径与 component/embed `name="…"` 路径定义跳转、块配对大纲与折叠、
+  semanticTokens（server 0.2.0+ 动态注册，legend `directive/directiveClose/output/filter/string/
   commentLiteral`，与 TextMate 叠加）
 - **渲染预览（E6，VSCode 特有）**：命令 `zpte.preview`（编辑器标题按钮 +
-  命令面板）——当前文档保存后 spawn php 调引擎 `outString` 渲染，Webview
-  沙箱展示（`enableScripts: false` + CSP `script-src 'none'`）；模板目录
-  `zpte.tplDir`、注入变量 `zpte.previewVars`；渲染失败在 Webview 内错误
-  面板展示；保存当前预览文档自动刷新
+  命令面板）——按磁盘内容或防抖后的未保存内容（经临时文件）spawn php 调引擎
+  **非流式** `outString()` 渲染，Webview 沙箱展示（`enableScripts: true`，CSP
+  仅以随机 nonce 放行本次引导脚本 `script-src 'nonce-…'`，`localResourceRoots: []`）；
+  模板目录 `zpte.tplDir`、注入变量 `zpte.previewVars`；渲染失败在 Webview 内错误
+  面板展示；保存当前预览文档或编辑热刷新自动刷新。预览不使用 `Zpte::stream()` /
+  `Zpte::outStream()`：组件 `defer` 流式交付与 `defer="event"` 事件流不等于
+  `Zpte::stream()`，在预览中不会以流式呈现（`event` 模式在非流式 `outString()`
+  下会明确 halt）
 - **高亮兜底（VSCode 特有）**：TextMate grammar——指令/输出/模板注释分色，
   CSS `{color:red}` lookahead 守卫；自定义定界符下 LSP semanticTokens 接管
   （server 0.2.0+）
-- **结构片段**：zpte-if / zpte-loop / zpte-foreach / zpte-switch 等 16 个
-  骨架（前缀 `zpte-` 触发）
+- **结构片段**：zpte-if / zpte-loop / zpte-foreach / zpte-switch / zpte-props /
+  zpte-componentcache / zpte-componentdefer 等 31 个骨架（前缀 `zpte-` 触发）
 - **编辑辅助**：language-configuration 注释切换、括号匹配、自动闭合
 
 ## 依赖说明
@@ -265,7 +282,7 @@ initialize 时一次性下发）。
 
 | 命令 | 标题 | 说明 |
 |---|---|---|
-| `zpte.preview` | ZPTE：渲染预览当前模板 | 保存当前文档后 spawn php 调引擎渲染，Webview 沙箱展示；编辑器标题栏同款按钮（zpte/html 可见）；渲染失败在 Webview 内错误面板展示 |
+| `zpte.preview` | ZPTE：渲染预览当前模板 | spawn php 调引擎非流式 `outString()` 渲染当前文档，Webview 沙箱展示；编辑器标题栏同款按钮（zpte/html 可见）；渲染失败在 Webview 内错误面板展示 |
 
 ## 构建 / 安装 / 验证
 
@@ -276,7 +293,7 @@ node scripts/check-structure.mjs   # 结构自检（贡献点 + server 工件 + 
 node scripts/smoke-lsp.mjs         # LSP 端到端冒烟（真实 JSON-RPC × 打包工件）
 node scripts/smoke-e46.mjs         # 渲染预览冒烟（真实引擎 php 进程）
 npx @vscode/vsce package   # 打包 vsix（server/ 与 node_modules 随包分发）
-code --install-extension zpte-templates-0.6.0.vsix
+code --install-extension zpte-templates-0.6.1.vsix
 ```
 
 server 工件版本见 `server/BUILD-INFO.txt`（来源仓库/提交/复制时间）。
@@ -314,9 +331,13 @@ server 工件版本见 `server/BUILD-INFO.txt`（来源仓库/提交/复制时�
   组合下表达式内部着色依赖 TextMate 默认定界符（同 0.4.0 前的已知差异）
 - **配置热更**：`zpte.*` 变更通过重启语言服务器生效（server 只读
   initializationOptions）；重启窗口期诊断/补全短暂不可用
-- **渲染预览**：按磁盘内容渲染（触发前自动保存）；编译缓存在系统临时目录
-  `zpte-vscode-preview-cache`；Webview 禁用脚本且不放行本地资源，模板输出
-  中的相对路径资源不会解析加载；`zpte.previewVars` 须为 JSON 对象字符串
+- **渲染预览**：调用引擎**非流式** `outString()`（非 `Zpte::stream()`）；按
+  磁盘内容或防抖后的未保存内容（经临时文件）渲染；编译缓存在系统临时目录
+  `zpte-vscode-preview-cache`；Webview 仅以随机 nonce 放行本次引导脚本
+  （`enableScripts: true`，诊断跳转/热刷新经 `postMessage`），不放行本地资源，
+  模板输出中的相对路径资源不会解析加载；组件 `defer` 流式交付与
+  `defer="event"` 事件流不等于 `Zpte::stream()`，预览不提供流式输出
+  （`event` 模式在非流式调用下明确 halt）；`zpte.previewVars` 须为 JSON 对象字符串
 - **定义跳转形态**（server 实现）：`include` 为 PHP 文件裸路径形态（引擎
   不支持 `file="…"` 属性形态）；含 `$` 的动态路径不跳转；`zpte.tplDir`
   留空时跳转不可用（server 端不回退工作区根目录——语义与扩展内联时代不同）

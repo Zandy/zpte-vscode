@@ -328,6 +328,15 @@ async function main() {
   // 补全文档：`<!--{` 触发指令补全
   const completionUri = pathToFileURL(path.join(tplDir, 'complete.htm')).toString();
 
+  // 组件模板（embed / component 的 name="…" 定义跳转目标）
+  fs.writeFileSync(path.join(tplDir, 'card.htm'), '<!--{props title="默认"}--><div>{$title}</div>');
+  const embedText = [
+    '<!--{embed name="card.htm"}-->',
+    '  默认内容',
+    '<!--{/embed}-->',
+  ].join('\n');
+  const embedUri = pathToFileURL(path.join(tplDir, 'embed.htm')).toString();
+
   const client = new LspClient('php', [entry]);
   try {
     // ① initialize：共享契约 initializationOptions + 能力断言
@@ -424,6 +433,21 @@ async function main() {
     assert(
       defLocation && typeof defLocation.uri === 'string' && defLocation.uri.endsWith('/nav.htm'),
       'definition 应跳转到 tplDir/nav.htm'
+    );
+
+    // ⑥b definition：embed name="…" → tplDir 下目标文件（与 component / template 同权）
+    client.notify('textDocument/didOpen', {
+      textDocument: { uri: embedUri, languageId: 'zpte', version: 1, text: embedText },
+    });
+    const embedNameOffset = embedText.split('\n')[0].indexOf('card.htm');
+    const embedDefinition = await client.request('textDocument/definition', {
+      textDocument: { uri: embedUri },
+      position: { line: 0, character: embedNameOffset + 2 },
+    });
+    const embedLoc = Array.isArray(embedDefinition) ? embedDefinition[0] : embedDefinition;
+    assert(
+      embedLoc && typeof embedLoc.uri === 'string' && embedLoc.uri.endsWith('/card.htm'),
+      'embed name="…" 的 definition 应跳转到 tplDir/card.htm'
     );
 
     // ⑦ documentSymbol：块配对大纲

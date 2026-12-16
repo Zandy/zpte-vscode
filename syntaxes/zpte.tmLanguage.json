@@ -75,7 +75,7 @@
         {
           "comment": "指令名（含闭合 /if、else 形态 loop-else 等）",
           "name": "keyword.control.zpte",
-          "match": "(?<=^|\\s)/?(?:if|elseif|else|loop|loop-else|foreach|foreach-else|for|switch|case|default|break-case|break-default|literal|autoescape|trans|set|php|template|include|include_once|extends|block|parent|cache|when|end-when|as|with|component|slot|embed|debug-bar|macro|call|date-format|custom-loop|debug-info|seo_meta|seo_og|seo_jsonld)(?=\\s|$)"
+          "match": "(?<=^|[\\s{])/?(?:if|elseif|else|loop|loop-else|foreach|foreach-else|for|for-else|switch|case|default|break-case|break-default|break|continue|literal|autoescape|trans|set|php|template|include|include_once|extends|block|parent|cache|when|end-when|as|with|component|slot|embed|props|debug-bar|macro|call|date-format|custom-loop|debug-info|seo_meta|seo_og|seo_jsonld)(?=\\s|\\}|$)"
         },
         {
           "comment": "is 测试（is empty / is not null / is int 等 9 类型）",
@@ -122,9 +122,9 @@
           "match": "\\b\\d+(?:\\.\\d+)?\\b"
         },
         {
-          "comment": "属性键（key= / count= / with= 等）",
+          "comment": "属性键（key= / count= / with= 等）与裸 defer（等同 defer=\"append\"）",
           "name": "entity.other.attribute-name.zpte",
-          "match": "\\b[a-zA-Z_][a-zA-Z0-9_-]*(?=\\s*=)"
+          "match": "\\b(?:defer(?=\\s|\\}-->|$)|[a-zA-Z_][a-zA-Z0-9_-]*(?=\\s*=))"
         }
       ]
     },

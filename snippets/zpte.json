@@ -187,21 +187,46 @@
   "macro": {
     "prefix": "zpte-macro",
     "body": [
-      "<!--{macro ${1:名称}(${2:\\$a, \\$b})}-->",
-      "\t${3:宏体}",
+      "<!--{macro name=\"${1:fmt}\" ${2:value}=\"${3:默认值}\"}-->",
+      "\t${4:宏体}",
       "<!--{/macro}-->",
-      "<!--{${1:名称}(值一, 值二)}-->"
+      "<!--{call name=\"${1:fmt}\" ${2:value}=\"${5:值}\"}-->"
     ],
-    "description": "宏定义 + 调用（macros 插件）"
+    "description": "宏定义 + 调用（macros 插件，name=\"…\" 合法形态）"
   },
   "block-parent": {
     "prefix": "zpte-blockparent",
     "body": [
-      "<!--{block ${1:名称}}-->",
+      "<!--{block name=\"${1:content}\"}-->",
       "\t${2:覆盖内容}<!--{parent}-->",
       "<!--{/block}-->"
     ],
-    "description": "块覆盖（含 parent 继承父内容）"
+    "description": "块覆盖（name=\"…\" + parent 继承父内容）"
+  },
+  "props": {
+    "prefix": "zpte-props",
+    "body": [
+      "<!--{props ${1:title}=\"${2:默认值}\" ${3:count}:int=\"${4:0}\"}-->"
+    ],
+    "description": "组件 props 契约（默认值 / 类型白名单 / required 必填校验，写在组件模板内）"
+  },
+  "component-cache": {
+    "prefix": "zpte-componentcache",
+    "body": [
+      "<!--{component name=\"${1:card.htm}\" cache=\"${2:300}\" cache-tags=\"${3:card}\"}-->",
+      "\t$0",
+      "<!--{/component}-->"
+    ],
+    "description": "组件级输出缓存（cache / cache-key / cache-tags，要求纯静态组件体）"
+  },
+  "component-defer": {
+    "prefix": "zpte-componentdefer",
+    "body": [
+      "<!--{component name=\"${1:slow.htm}\" defer}-->",
+      "\t${2:静态兜底内容}",
+      "<!--{/component}-->"
+    ],
+    "description": "流式延迟组件（裸 defer 等同 defer=\"append\"，需 component-defer 插件 + Zpte::stream()/outStream()）"
   },
   "when": {
     "prefix": "zpte-when",
