@@ -6,8 +6,9 @@
  * php 进程，直接调用暴露的纯函数断言：
  *   - 正常渲染输出（变量注入 + template 子目录包含链，走真实 spawn）；
  *   - 引擎 halt（结构错误）/ 模板不存在 / 引擎路径不存在 → 错误分支；
- *   - resolveTemplateName / buildPreviewHtml（CSP script-src 'none'）/
- *     buildErrorHtml（HTML 转义）行为。
+ *   - resolveTemplateName / buildPreviewHtml（nonce CSP script-src 'nonce-…'）/
+ *     buildErrorHtml（HTML 转义）行为；
+ *   - 预览加载引擎内置插件（component/props/cache/裸 defer/script 默认禁用/event halt）。
  *
  * 迁移说明（0.5.0）：E4 定义跳转断言已随语义能力迁至 zpte-language-server，
  * 由 scripts/smoke-lsp.mjs（真实 JSON-RPC initialize/didOpen/definition …
@@ -112,6 +113,39 @@ async function smokeE6(engineDir) {
   fs.writeFileSync(path.join(tplDir, 'main.htm'), 'A<!--{template partials/nav.htm}-->B');
   fs.writeFileSync(path.join(tplDir, 'partials', 'nav.htm'), 'NAV');
   fs.writeFileSync(path.join(tplDir, 'broken.htm'), '<!--{if $x}-->未闭合');
+  fs.writeFileSync(
+    path.join(tplDir, 'card.htm'),
+    '<!--{props title="默认" count:int="0"}--><p>{$title}:{$count}</p>\n'
+  );
+  fs.writeFileSync(
+    path.join(tplDir, 'component.htm'),
+    'A<!--{component name="card.htm" title="Hi" count="2"}--><!--{/component}-->B'
+  );
+  fs.writeFileSync(
+    path.join(tplDir, 'component-default.htm'),
+    '<!--{component name="card.htm"}--><!--{/component}-->'
+  );
+  fs.writeFileSync(
+    path.join(tplDir, 'cached-card.htm'),
+    '<!--{props label="x"}--><b>{$label}</b>'
+  );
+  fs.writeFileSync(
+    path.join(tplDir, 'cached.htm'),
+    '<!--{component name="cached-card.htm" cache="300" cache-tags="zpte-preview-smoke"}--><!--{/component}-->'
+  );
+  fs.writeFileSync(path.join(tplDir, 'slow.htm'), 'SLOW-COMPONENT');
+  fs.writeFileSync(
+    path.join(tplDir, 'defer-append.htm'),
+    'HEAD<!--{component name="slow.htm" defer}-->FALLBACK<!--{/component}-->TAIL'
+  );
+  fs.writeFileSync(
+    path.join(tplDir, 'defer-script.htm'),
+    'HEAD<!--{component name="slow.htm" defer="script"}-->FALLBACK<!--{/component}-->TAIL'
+  );
+  fs.writeFileSync(
+    path.join(tplDir, 'defer-event.htm'),
+    'HEAD<!--{component name="slow.htm" defer="event"}-->FALLBACK<!--{/component}-->TAIL'
+  );
 
   const enginePath = path.join(engineDir, 'Template.php');
   const base = { phpPath: 'php', enginePath, tplDir, varsJson: '{}' };
@@ -194,6 +228,71 @@ async function smokeE6(engineDir) {
   assert(result.html === 'XNAVY', `E6 脏内容应参与渲染（include 链保持）（实际：${JSON.stringify(result.html)}）`);
   const stale = fs.readdirSync(tplDir).filter((f) => f.startsWith(preview.DIRTY_PREFIX));
   assert(stale.length === 0, `E6 脏内容临时文件渲染后必须清理（残留：${JSON.stringify(stale)}）`);
+
+  // ⑩ 组件 / props / cache：按引擎目录存在性加载 plugins/builtin.php
+  result = await preview.renderTemplate({ ...base, templateName: 'component.htm' });
+  assert(result.ok === true, 'E6 component 应渲染成功（预览加载 plugins/builtin.php）');
+  assert(
+    typeof result.html === 'string' &&
+      result.html.includes('<p>Hi:2</p>') &&
+      result.html.startsWith('A') &&
+      result.html.trimEnd().endsWith('B'),
+    `E6 component 应输出组件内容（props 传参 + int 强转）（实际：${JSON.stringify(result.html)}）`
+  );
+  result = await preview.renderTemplate({ ...base, templateName: 'component-default.htm' });
+  assert(
+    result.ok === true && typeof result.html === 'string' && result.html.includes('<p>默认:0</p>'),
+    `E6 props 未传时应使用默认值（实际：${JSON.stringify(result.html)}）`
+  );
+
+  const cacheRoot = path.join(os.tmpdir(), preview.CACHE_DIR_NAME);
+  fs.rmSync(cacheRoot, { recursive: true, force: true });
+  result = await preview.renderTemplate({ ...base, templateName: 'cached.htm' });
+  assert(
+    result.ok === true && typeof result.html === 'string' && result.html.includes('<b>x</b>'),
+    `E6 组件 cache 应正常渲染（实际：${JSON.stringify(result.html)}）`
+  );
+  const fragmentDir = path.join(cacheRoot, 'fragments');
+  const cacheFiles = fs.existsSync(fragmentDir)
+    ? fs.readdirSync(fragmentDir).filter((name) => name.endsWith('.cache'))
+    : [];
+  assert(
+    cacheFiles.length > 0,
+    `E6 组件 cache 应写入 fragments/*.cache 缓存文件（实际：${JSON.stringify(cacheFiles)}）`
+  );
+
+  // ⑪ defer 非流式语义：append 由 shutdown 追加；script 默认禁用；event 明确 halt
+  result = await preview.renderTemplate({ ...base, templateName: 'defer-append.htm' });
+  const appendHtml = typeof result.html === 'string' ? result.html : '';
+  assert(result.ok === true, 'E6 裸 defer（append）非流式应渲染成功');
+  assert(
+    appendHtml.includes('HEAD') && appendHtml.includes('TAIL') && appendHtml.includes('<!--zpte-defer:'),
+    `E6 裸 defer 首屏应保留占位注释（实际：${JSON.stringify(appendHtml)}）`
+  );
+  assert(
+    appendHtml.includes('SLOW-COMPONENT') &&
+      appendHtml.indexOf('TAIL') < appendHtml.indexOf('SLOW-COMPONENT'),
+    `E6 append 慢组件内容应由 shutdown 追加在主输出之后（实际：${JSON.stringify(appendHtml)}）`
+  );
+
+  result = await preview.renderTemplate({ ...base, templateName: 'defer-script.htm' });
+  const scriptHtml = typeof result.html === 'string' ? result.html : '';
+  assert(result.ok === true, 'E6 defer="script" 默认禁用时应正常返回（不 halt）');
+  assert(
+    scriptHtml.includes('FALLBACK') && !scriptHtml.includes('<script'),
+    `E6 defer="script" 默认禁用应保留 fallback 且不输出回填脚本（实际：${JSON.stringify(scriptHtml)}）`
+  );
+  assert(
+    scriptHtml.includes('<!--zpte-defer-disabled:'),
+    `E6 defer="script" 默认禁用应输出 disabled 标记（实际：${JSON.stringify(scriptHtml)}）`
+  );
+
+  result = await preview.renderTemplate({ ...base, templateName: 'defer-event.htm' });
+  assert(result.ok === false, 'E6 defer="event" 在非流式 outString() 下应 halt（错误分支）');
+  assert(
+    typeof result.error === 'string' && result.error.includes('defer="event"'),
+    `E6 defer="event" 错误文本应说明非流式不支持（实际：${JSON.stringify(result.error)}）`
+  );
 
   // 清理引擎预览缓存目录（系统临时区，不污染工作区）
   fs.rmSync(path.join(os.tmpdir(), preview.CACHE_DIR_NAME), { recursive: true, force: true });

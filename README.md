@@ -53,19 +53,25 @@ items, hover documentation, definition-jump rules, semanticTokens legend) is def
   definition jumps for include/extends/template paths and component/embed `name="…"` paths,
   block-paired outline and folding, semanticTokens (dynamically registered
   by server 0.2.0+, legend `directive/directiveClose/output/filter/string/
-  commentLiteral`, layered on top of TextMate)
+  comment-literal`, layered on top of TextMate)
 - **Render preview (E6, VSCode-specific)**: command `zpte.preview` (editor title button +
   command palette) — renders the current document (saved content, or debounced unsaved
   content via a temporary file) by spawning php to call the engine's **non-streaming**
   `outString()` and shows the result in a sandboxed Webview (`enableScripts: true` with a
   per-render nonce CSP `script-src 'nonce-…'` for the bootstrap script only, plus
-  `localResourceRoots: []`); template dir `zpte.tplDir`, injected variables
-  `zpte.previewVars`; render failures are shown in an error panel inside the Webview;
-  saving the currently previewed document (or editing with live reload) refreshes
-  automatically. The preview does not use `Zpte::stream()` / `Zpte::outStream()`:
-  component `defer` delivery and `defer="event"` SSE streams are not equivalent to
-  `Zpte::stream()` and are not streamed in the preview (`event` mode halts under
-  non-streaming `outString()`)
+  `localResourceRoots: []`); when the engine directory contains `plugins/builtin.php` /
+  `plugins/component-defer.php`, the preview loads them so component/slot/embed/props,
+  component cache and defer semantics are evaluated; template dir `zpte.tplDir`,
+  injected variables `zpte.previewVars`; render failures are shown in an error panel
+  inside the Webview; saving the currently previewed document (or editing with live
+  reload) refreshes automatically. Non-streaming defer behavior: bare `defer` /
+  `defer="append"` keeps a `<!--zpte-defer:dN-->` placeholder in the body and appends
+  the rendered slow component after the main output at PHP **shutdown**; `defer="script"`
+  is disabled by default (`tpl_defer_allow_script` is not enabled), so no backfill script
+  is emitted (fallback content is kept and a `<!--zpte-defer-disabled:dN-->` marker is
+  appended); `defer="event"` is for standalone SSE streams only and **halts** under
+  non-streaming `outString()`. The preview does not use `Zpte::stream()` /
+  `Zpte::outStream()` and is not a streaming renderer
 - **Fallback highlighting (VSCode-specific)**: TextMate grammar — directives/outputs/
   template comments in distinct colors, with a CSS `{color:red}` lookahead guard;
   under custom delimiters LSP semanticTokens take over (server 0.2.0+)
@@ -163,15 +169,16 @@ For the full syntax see `docs/syntax.md` in the engine repository.
   (the server only reads initializationOptions); diagnostics/completion are briefly
   unavailable during the restart window
 - **Render preview**: calls the engine's **non-streaming** `outString()` (not
-  `Zpte::stream()`); renders from on-disk content or debounced unsaved content via a
-  temporary file; the compile cache lives in the system temp directory
-  `zpte-vscode-preview-cache`; the Webview enables scripts only for the per-render nonce
-  bootstrap script (`enableScripts: true`, diagnostics jump / live reload via
-  `postMessage`) and allows no local resources, so relative-path assets in template
-  output are not resolved or loaded; component `defer` delivery and `defer="event"` SSE
-  streams are not equivalent to `Zpte::stream()` and are not streamed in the preview
-  (`event` mode halts under non-streaming `outString()`); `zpte.previewVars` must be a
-  JSON object string
+  `Zpte::stream()`); loads `plugins/builtin.php` and `plugins/component-defer.php` only
+  when present in the engine directory; renders from on-disk content or debounced
+  unsaved content via a temporary file; the compile cache lives in the system temp
+  directory `zpte-vscode-preview-cache`; the Webview enables scripts only for the
+  per-render nonce bootstrap script (`enableScripts: true`, diagnostics jump / live
+  reload via `postMessage`) and allows no local resources, so relative-path assets in
+  template output are not resolved or loaded; defer is non-streaming (`append` content
+  is appended at PHP shutdown after the main output; `script` defaults to disabled via
+  `tpl_defer_allow_script` and emits a disabled marker; `defer="event"` halts under
+  non-streaming `outString()`); `zpte.previewVars` must be a JSON object string
 - **Definition jump shape** (server implementation): `include` uses the bare
   PHP-file-path form (the engine does not support the `file="…"` attribute form);
   dynamic paths containing `$` are not jumped; jumps are unavailable when
@@ -233,16 +240,21 @@ semanticTokens legend）以 [zpte-language-server 仓库](https://github.com/Zan
   push）、指令/过滤器/is 测试/组件属性/props 类型补全、中英双语文档悬停、include/extends/
   template 路径与 component/embed `name="…"` 路径定义跳转、块配对大纲与折叠、
   semanticTokens（server 0.2.0+ 动态注册，legend `directive/directiveClose/output/filter/string/
-  commentLiteral`，与 TextMate 叠加）
+  comment-literal`，与 TextMate 叠加）
 - **渲染预览（E6，VSCode 特有）**：命令 `zpte.preview`（编辑器标题按钮 +
   命令面板）——按磁盘内容或防抖后的未保存内容（经临时文件）spawn php 调引擎
   **非流式** `outString()` 渲染，Webview 沙箱展示（`enableScripts: true`，CSP
   仅以随机 nonce 放行本次引导脚本 `script-src 'nonce-…'`，`localResourceRoots: []`）；
-  模板目录 `zpte.tplDir`、注入变量 `zpte.previewVars`；渲染失败在 Webview 内错误
-  面板展示；保存当前预览文档或编辑热刷新自动刷新。预览不使用 `Zpte::stream()` /
-  `Zpte::outStream()`：组件 `defer` 流式交付与 `defer="event"` 事件流不等于
-  `Zpte::stream()`，在预览中不会以流式呈现（`event` 模式在非流式 `outString()`
-  下会明确 halt）
+  引擎目录存在 `plugins/builtin.php` / `plugins/component-defer.php` 时预览自动加载，
+  使 component/slot/embed/props、组件 cache 与 defer 语义生效；模板目录
+  `zpte.tplDir`、注入变量 `zpte.previewVars`；渲染失败在 Webview 内错误
+  面板展示；保存当前预览文档或编辑热刷新自动刷新。非流式 defer 语义：裸
+  `defer` / `defer="append"` 在正文保留 `<!--zpte-defer:dN-->` 占位，慢组件内容
+  由 PHP **shutdown** 在主输出之后追加；`defer="script"` 默认禁用
+  （未开启 `tpl_defer_allow_script`），不输出回填脚本（保留 fallback 内容并追加
+  `<!--zpte-defer-disabled:dN-->` 标记）；`defer="event"` 仅用于独立 SSE 端点，
+  在非流式 `outString()` 下会明确 **halt**。预览不使用 `Zpte::stream()` /
+  `Zpte::outStream()`，不是流式渲染
 - **高亮兜底（VSCode 特有）**：TextMate grammar——指令/输出/模板注释分色，
   CSS `{color:red}` lookahead 守卫；自定义定界符下 LSP semanticTokens 接管
   （server 0.2.0+）
@@ -331,13 +343,15 @@ server 工件版本见 `server/BUILD-INFO.txt`（来源仓库/提交/复制时�
   组合下表达式内部着色依赖 TextMate 默认定界符（同 0.4.0 前的已知差异）
 - **配置热更**：`zpte.*` 变更通过重启语言服务器生效（server 只读
   initializationOptions）；重启窗口期诊断/补全短暂不可用
-- **渲染预览**：调用引擎**非流式** `outString()`（非 `Zpte::stream()`）；按
+- **渲染预览**：调用引擎**非流式** `outString()`（非 `Zpte::stream()`）；仅在
+  引擎目录存在时加载 `plugins/builtin.php` 与 `plugins/component-defer.php`；按
   磁盘内容或防抖后的未保存内容（经临时文件）渲染；编译缓存在系统临时目录
   `zpte-vscode-preview-cache`；Webview 仅以随机 nonce 放行本次引导脚本
   （`enableScripts: true`，诊断跳转/热刷新经 `postMessage`），不放行本地资源，
-  模板输出中的相对路径资源不会解析加载；组件 `defer` 流式交付与
-  `defer="event"` 事件流不等于 `Zpte::stream()`，预览不提供流式输出
-  （`event` 模式在非流式调用下明确 halt）；`zpte.previewVars` 须为 JSON 对象字符串
+  模板输出中的相对路径资源不会解析加载；defer 为非流式（`append` 内容由 PHP
+  shutdown 追加在主输出之后；`script` 经 `tpl_defer_allow_script` 默认禁用并输出
+  disabled 标记；`defer="event"` 在非流式 `outString()` 下明确 halt）；
+  `zpte.previewVars` 须为 JSON 对象字符串
 - **定义跳转形态**（server 实现）：`include` 为 PHP 文件裸路径形态（引擎
   不支持 `file="…"` 属性形态）；含 `$` 的动态路径不跳转；`zpte.tplDir`
   留空时跳转不可用（server 端不回退工作区根目录——语义与扩展内联时代不同）

@@ -10,6 +10,11 @@
  * 引擎调用（实例 API，v1.9+ 推荐形态）：
  *   $engine = new Zandy_Template_Engine(array('tplDir' => <zpte.tplDir>, 'cacheDir' => <临时目录>));
  *   echo $engine->outString($name, $vars);
+ * 按引擎目录存在性加载 plugins/builtin.php 与 plugins/component-defer.php
+ * （component/slot/embed/props/cache 与非流式 defer 语义随预览生效）。
+ * outString() 为非流式完整字符串：裸 defer/append 由 component-defer 的
+ * shutdown 钩子在主输出之后追加；defer="script" 默认禁用（tpl_defer_allow_script
+ * 未开启，不输出回填脚本）；defer="event" 仅支持 stream() 端点，非流式明确 halt。
  * 模板名 = 文档路径相对 zpte.tplDir 的相对路径（正斜杠）；vars 来自
  * zpte.previewVars（JSON 字符串）。编译缓存放在系统临时目录
  * `zpte-vscode-preview-cache`（由 PHP 侧按需创建，不污染工作区）。
@@ -85,10 +90,12 @@ function phpStringLiteral(value) {
 }
 
 /**
- * 构造 php -r 渲染脚本：require 引擎 → Engine 实例（tplDir + 临时缓存目录）
- * → outString(name, vars)。路径经 $argv 之外的脚本体传入（execFile 数组参数，
- * 无 shell 注入面）；vars JSON / 模板名 / 可选脏内容经 $argv[1..3] 传入。
- * 脏内容非空时写 tplDir 临时文件渲染（finally 删除；先清理历史残留）。
+ * 构造 php -r 渲染脚本：require 引擎 → 按引擎目录存在性 require 内置插件
+ * （plugins/builtin.php 与 plugins/component-defer.php）→ Engine 实例
+ * （tplDir + 临时缓存目录）→ outString(name, vars)。路径经 $argv 之外的
+ * 脚本体传入（execFile 数组参数，无 shell 注入面）；vars JSON / 模板名 /
+ * 可选脏内容经 $argv[1..3] 传入。脏内容非空时写 tplDir 临时文件渲染
+ * （finally 删除；先清理历史残留）。
  * @param {string} enginePath 引擎 Template.php 绝对路径
  * @param {string} tplDir 模板根目录
  * @returns {string} php -r 脚本
@@ -100,6 +107,10 @@ function buildPhpScript(enginePath, tplDir) {
     '$cacheDir = rtrim(sys_get_temp_dir(), "/") . "/' + CACHE_DIR_NAME + '";',
     'if (!is_dir($cacheDir)) { @mkdir($cacheDir, 0777, true); }',
     'require ' + phpStringLiteral(enginePath) + ';',
+    // 按引擎目录存在性加载内置插件（旧引擎/精简部署缺少 plugins/ 时静默跳过）
+    '$__zpte_preview_plugin_dir = dirname(' + phpStringLiteral(enginePath) + ') . DIRECTORY_SEPARATOR . "plugins";',
+    'if (is_file($__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "builtin.php")) { require_once $__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "builtin.php"; }',
+    'if (is_file($__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "component-defer.php")) { require_once $__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "component-defer.php"; }',
     '$engine = new Zandy_Template_Engine(array(',
     "    'tplDir' => " + phpStringLiteral(tplDir) + ',',
     "    'cacheDir' => $cacheDir,",

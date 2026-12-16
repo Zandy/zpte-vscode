@@ -170,6 +170,22 @@ check(
   'defer="append" 属性键染色保持正常',
 );
 
+// 裸 defer 严格边界反例：属性路径 / 变量成员 / data- 前缀不得误染
+const hasDeferAttr = (line) =>
+  line.tokens.some(
+    (t) =>
+      t.text.includes('defer') &&
+      t.scopes.some((s) => s.includes('entity.other.attribute-name'))
+  );
+const outputDotDefer = tokenizeAll(['{$row.defer}'])[0];
+check(!hasDeferAttr(outputDotDefer), '反例：{$row.defer} 不染色为属性');
+
+const directiveDotDefer = tokenizeAll(['<!--{if $row.defer}-->x<!--{/if}-->'])[0];
+check(!hasDeferAttr(directiveDotDefer), '反例：<!--{if $row.defer}--> 不染色为属性');
+
+const dataDeferLine = tokenizeAll(['<!--{component name="x" data-defer}-->X<!--{/component}-->'])[0];
+check(!hasDeferAttr(dataDeferLine), '反例：data-defer 不误染 defer 属性');
+
 // ── 片段 JSON 合法性与指令词汇对齐（data 唯一来源：内置 server 工件）──
 const snippetsPath = path.join(ROOT, 'snippets/zpte.json');
 let snippets = null;
@@ -264,11 +280,18 @@ if (snippets) {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 
-  check(
-    readme.includes(`zpte-templates-${pkg.version}.vsix`),
-    `README 安装示例版本与 package.json 一致（${pkg.version}）`,
+  const vsixVersions = [...readme.matchAll(/zpte-templates-(\d+\.\d+\.\d+)\.vsix/g)].map(
+    (match) => match[1],
   );
-  check(!readme.includes('zpte-templates-0.6.0.vsix'), 'README 不含过期的 0.6.0 安装示例');
+  check(
+    vsixVersions.length >= 2 && vsixVersions.every((v) => v === pkg.version),
+    `README 全部安装示例版本应与 package.json 一致（${pkg.version}；实际：${JSON.stringify(vsixVersions)}）`,
+  );
+  check(
+    !readme.includes('commentLiteral') &&
+      (readme.match(/comment-literal/g) || []).length >= 2,
+    'README semanticTokens legend 应为 server 实发 comment-literal（无 commentLiteral）',
+  );
   check(
     (readme.match(/enableScripts:\s*true/g) || []).length >= 2 && !/enableScripts:\s*false/.test(readme),
     'README（中英）CSP/enableScripts 口径应为 enableScripts: true',
@@ -289,7 +312,17 @@ if (snippets) {
     readme.includes(`${entries.length} skeletons`) && readme.includes(`${entries.length} 个骨架`),
     `README 片段数与实际一致（${entries.length}）`,
   );
-  const changelogSection = changelog.split(/^## /m).find((part) => part.startsWith(pkg.version)) || '';
+  check(
+    readme.includes('plugins/builtin.php') && readme.includes('plugins/component-defer.php'),
+    'README 注明预览按引擎目录存在性加载 builtin/component-defer 插件',
+  );
+  check(
+    (readme.match(/shutdown/g) || []).length >= 2 &&
+      readme.includes('tpl_defer_allow_script') &&
+      (readme.match(/halt/g) || []).length >= 2,
+    'README 注明 append shutdown 追加 / script 默认禁用 / event 非流式 halt',
+  );
+  const changelogSection = changelog.split(/^## /m).find((part) => part.startsWith(pkg.version + ' ')) || '';
   check(
     changelogSection.includes('props') && changelogSection.includes('defer') && changelogSection.includes('片段'),
     `CHANGELOG ${pkg.version} 段记录 props/defer/片段同步`,
