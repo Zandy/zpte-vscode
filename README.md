@@ -122,6 +122,7 @@ Configuration changes (`zpte.*`) take effect by restarting the language server
 npm install                # installs vscode-languageclient (with package-lock)
 npm run build-server       # copies ../zpte-language-server bin/ src/ data/ → server/
 node scripts/check-structure.mjs   # structure self-check (contribution points + server artifacts + zero dual-implementation remnants)
+node scripts/smoke-grammar.mjs     # TextMate grammar smoke (lookaround + directive/attribute boundaries)
 node scripts/smoke-lsp.mjs         # LSP end-to-end smoke (real JSON-RPC × bundled artifacts)
 node scripts/smoke-e46.mjs         # render preview smoke (real engine php process)
 npx @vscode/vsce package   # package the vsix (server/ and node_modules ship with it)
@@ -302,6 +303,7 @@ initialize 时一次性下发）。
 npm install                # 安装 vscode-languageclient（含 package-lock）
 npm run build-server       # 从 ../zpte-language-server 复制 bin/ src/ data/ → server/
 node scripts/check-structure.mjs   # 结构自检（贡献点 + server 工件 + 双实现残留为零）
+node scripts/smoke-grammar.mjs     # TextMate 语法冒烟（lookaround 与指令/属性边界）
 node scripts/smoke-lsp.mjs         # LSP 端到端冒烟（真实 JSON-RPC × 打包工件）
 node scripts/smoke-e46.mjs         # 渲染预览冒烟（真实引擎 php 进程）
 npx @vscode/vsce package   # 打包 vsix（server/ 与 node_modules 随包分发）

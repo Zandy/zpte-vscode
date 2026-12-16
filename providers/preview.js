@@ -10,8 +10,9 @@
  * 引擎调用（实例 API，v1.9+ 推荐形态）：
  *   $engine = new Zandy_Template_Engine(array('tplDir' => <zpte.tplDir>, 'cacheDir' => <临时目录>));
  *   echo $engine->outString($name, $vars);
- * 按引擎目录存在性加载 plugins/builtin.php 与 plugins/component-defer.php
- * （component/slot/embed/props/cache 与非流式 defer 语义随预览生效）。
+ * 仅当 enginePath 的真实身份为同级 Template.php 时，才按插件文件存在性加载
+ * plugins/builtin.php 与 plugins/component-defer.php（component/slot/embed/props/cache
+ * 与非流式 defer 语义随预览生效）；改名引擎不自动加载同级插件。
  * outString() 为非流式完整字符串：裸 defer/append 由 component-defer 的
  * shutdown 钩子在主输出之后追加；defer="script" 默认禁用（tpl_defer_allow_script
  * 未开启，不输出回填脚本）；defer="event" 仅支持 stream() 端点，非流式明确 halt。
@@ -90,7 +91,7 @@ function phpStringLiteral(value) {
 }
 
 /**
- * 构造 php -r 渲染脚本：require 引擎 → 按引擎目录存在性 require 内置插件
+ * 构造 php -r 渲染脚本：require 引擎 → 标准文件身份守卫 + 按存在性 require 内置插件
  * （plugins/builtin.php 与 plugins/component-defer.php）→ Engine 实例
  * （tplDir + 临时缓存目录）→ outString(name, vars)。路径经 $argv 之外的
  * 脚本体传入（execFile 数组参数，无 shell 注入面）；vars JSON / 模板名 /
@@ -107,10 +108,12 @@ function buildPhpScript(enginePath, tplDir) {
     '$cacheDir = rtrim(sys_get_temp_dir(), "/") . "/' + CACHE_DIR_NAME + '";',
     'if (!is_dir($cacheDir)) { @mkdir($cacheDir, 0777, true); }',
     'require ' + phpStringLiteral(enginePath) + ';',
-    // 按引擎目录存在性加载内置插件（旧引擎/精简部署缺少 plugins/ 时静默跳过）
+    // 仅标准 Template.php 身份加载内置插件：改名引擎可能已被插件以另一路径重复加载，
+    // 或其同级根本没有插件预期的 ../Template.php；精简部署缺少 plugins/ 时仍静默跳过
+    '$__zpte_preview_engine_is_canonical = realpath(dirname(' + phpStringLiteral(enginePath) + ') . DIRECTORY_SEPARATOR . "Template.php") === realpath(' + phpStringLiteral(enginePath) + ');',
     '$__zpte_preview_plugin_dir = dirname(' + phpStringLiteral(enginePath) + ') . DIRECTORY_SEPARATOR . "plugins";',
-    'if (is_file($__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "builtin.php")) { require_once $__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "builtin.php"; }',
-    'if (is_file($__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "component-defer.php")) { require_once $__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "component-defer.php"; }',
+    'if ($__zpte_preview_engine_is_canonical && is_file($__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "builtin.php")) { require_once $__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "builtin.php"; }',
+    'if ($__zpte_preview_engine_is_canonical && is_file($__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "component-defer.php")) { require_once $__zpte_preview_plugin_dir . DIRECTORY_SEPARATOR . "component-defer.php"; }',
     '$engine = new Zandy_Template_Engine(array(',
     "    'tplDir' => " + phpStringLiteral(tplDir) + ',',
     "    'cacheDir' => $cacheDir,",

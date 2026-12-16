@@ -4,6 +4,7 @@
 - snippets / 内置 server 语言数据：循环元数据变量名对齐 `$_zpte_loop`（引擎 v1.20.1 移除旧名）
 - 对齐引擎与 LSP 最新语言面：内置 server 重新导出（props、组件属性/cache/defer、embed 与 component 同权、闭合条目）；TextMate 语法补 `props` / `for-else` / `break` / `continue` 与裸 `defer` 属性（严格边界，不误染 `$row.defer` / `data-defer`）；`macro` / `block-parent` 片段修正为 `name="…"` 合法形态，新增 `props`、组件 cache、组件 defer 片段；README 修正 CSP/enableScripts、片段数、安装版本示例、`comment-literal` legend，并注明预览为非流式 `outString()`，`defer`/event 不等于 `Zpte::stream()`
 - 渲染预览加载引擎内置插件（按引擎目录存在性加载 `plugins/builtin.php` 与 `plugins/component-defer.php`）：component/props/cache 生效；非流式下 `append` 由 shutdown 追加、`script` 默认禁用、`event` 明确 halt；预览冒烟补充真实组件/props/cache/defer 断言
+- TextMate 指令名匹配的 lookaround 边界已修正，纯 TextMate 消费方也能看到指令名着色（不依赖 LSP 语义 token）
 
 ## 0.6.0（2026-12-05）
 

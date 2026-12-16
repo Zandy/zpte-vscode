@@ -8,7 +8,8 @@
  *   - 引擎 halt（结构错误）/ 模板不存在 / 引擎路径不存在 → 错误分支；
  *   - resolveTemplateName / buildPreviewHtml（nonce CSP script-src 'nonce-…'）/
  *     buildErrorHtml（HTML 转义）行为；
- *   - 预览加载引擎内置插件（component/props/cache/裸 defer/script 默认禁用/event halt）。
+ *   - 预览加载引擎内置插件（component/props/cache/裸 defer/script 默认禁用/event halt）；
+ *   - 改名引擎不加载同级插件，独立引擎无 plugins 目录时正常回退。
  *
  * 迁移说明（0.5.0）：E4 定义跳转断言已随语义能力迁至 zpte-language-server，
  * 由 scripts/smoke-lsp.mjs（真实 JSON-RPC initialize/didOpen/definition …
@@ -292,6 +293,42 @@ async function smokeE6(engineDir) {
   assert(
     typeof result.error === 'string' && result.error.includes('defer="event"'),
     `E6 defer="event" 错误文本应说明非流式不支持（实际：${JSON.stringify(result.error)}）`
+  );
+
+  // ⑫ 改名引擎文件：同级 plugins 不得自动加载（标记文件可直接观察两个入口是否执行）
+  const renamedEngineDir = path.join(tplDir, 'renamed-engine');
+  const renamedPluginDir = path.join(renamedEngineDir, 'plugins');
+  const renamedEnginePath = path.join(renamedEngineDir, 'RenamedEngine.php');
+  fs.mkdirSync(renamedPluginDir, { recursive: true });
+  fs.copyFileSync(enginePath, renamedEnginePath);
+  fs.writeFileSync(path.join(renamedPluginDir, 'builtin.php'), "<?php echo 'RENAMED_BUILTIN_LOADED';");
+  fs.writeFileSync(path.join(renamedPluginDir, 'component-defer.php'), "<?php echo 'RENAMED_DEFER_LOADED';");
+  result = await preview.renderTemplate({
+    ...base,
+    enginePath: renamedEnginePath,
+    templateName: 'ok.htm',
+    varsJson: '{"name":"ZPTE"}',
+  });
+  assert(result.ok === true, `E6 改名引擎文件应正常渲染（实际：${JSON.stringify(result.error)}）`);
+  assert(
+    result.html === 'Hello ZPTE',
+    `E6 改名引擎文件不得加载同级 builtin.php / component-defer.php（实际：${JSON.stringify(result.html)}）`
+  );
+
+  // ⑬ 独立引擎文件：无 plugins 目录时普通模板回退渲染不受影响
+  const standaloneEngineDir = path.join(tplDir, 'standalone-engine');
+  const standaloneEnginePath = path.join(standaloneEngineDir, 'Template.php');
+  fs.mkdirSync(standaloneEngineDir, { recursive: true });
+  fs.copyFileSync(enginePath, standaloneEnginePath);
+  result = await preview.renderTemplate({
+    ...base,
+    enginePath: standaloneEnginePath,
+    templateName: 'ok.htm',
+    varsJson: '{"name":"Standalone"}',
+  });
+  assert(
+    result.ok === true && result.html === 'Hello Standalone',
+    `E6 独立引擎文件无 plugins 目录应回退正常渲染（实际：${JSON.stringify(result)}）`
   );
 
   // 清理引擎预览缓存目录（系统临时区，不污染工作区）
