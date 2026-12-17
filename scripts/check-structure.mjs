@@ -78,6 +78,14 @@ assert(
     pkg.activationEvents.includes('onLanguage:html'),
   'activationEvents 应包含 onLanguage:zpte 与 onLanguage:html（server documentSelector 两语言）'
 );
+const zpteLanguage = (pkg.contributes?.languages || []).find((lang) => lang && lang.id === 'zpte');
+assert(
+  zpteLanguage &&
+    Array.isArray(zpteLanguage.extensions) &&
+    zpteLanguage.extensions.includes('.zpte') &&
+    zpteLanguage.extensions.includes('.zpte.htm'),
+  'contributes.languages[zpte].extensions 应同时包含 .zpte 与 .zpte.htm'
+);
 
 // vscode-languageclient 运行时依赖 + engines.vscode 与其要求一致（如实调整）
 const depName = 'vscode-languageclient';

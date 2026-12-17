@@ -133,9 +133,17 @@ See `server/BUILD-INFO.txt` for the server artifact version (source repo/commit/
 
 ### Associated template files
 
-The extension registers the `zpte` language (associated with the `.zpte` extension by
-default). ZPTE templates are usually `.htm` — to avoid taking over all HTML files,
-associate as needed (settings.json):
+The extension registers the `zpte` language, associated with both `.zpte` and `.zpte.htm`
+by default:
+
+- **`.zpte.htm` (recommended for new examples and templates)**: keeps the `.htm` form so
+  it can be opened directly in a browser for preview, while still being recognized as the
+  dedicated `zpte` file type in the editor (syntax highlighting, LSP, snippets, and render
+  preview work out of the box).
+- **`.zpte`**: also recognized as `zpte` by default; suitable for pure-IDE projects that
+  do not need a browser-openable `.htm` suffix.
+- **Plain `.htm`**: not taken over automatically, so regular HTML files are unaffected.
+  ZPTE templates using `.htm` can be associated manually as needed (settings.json):
 
 ```json
 {
@@ -314,8 +322,13 @@ server 工件版本见 `server/BUILD-INFO.txt`（来源仓库/提交/复制时�
 
 ### 关联模板文件
 
-扩展注册 `zpte` 语言（默认关联 `.zpte` 后缀）。ZPTE 模板通常是 `.htm`——
-为免抢占所有 HTML 文件，请按需关联（settings.json）：
+扩展注册 `zpte` 语言，默认同时关联 `.zpte` 与 `.zpte.htm` 两种后缀：
+
+- **`.zpte.htm`（新增示例与模板推荐）**：保留 `.htm` 形态，浏览器可直接打开预览，
+  同时在编辑器中自动识别为专属 `zpte` 文件类型（语法高亮、LSP、片段与渲染预览开箱即用）。
+- **`.zpte`**：同样默认识别为 `zpte` 语言，适合不需要浏览器直开 `.htm` 后缀的纯 IDE 项目。
+- **普通 `.htm`**：不自动接管，避免抢占所有 HTML 文件；使用 `.htm` 的 ZPTE 模板可按需
+  在 `files.associations` 手动关联（settings.json）：
 
 ```json
 {

@@ -47,7 +47,8 @@
           "zpte"
         ],
         "extensions": [
-          ".zpte"
+          ".zpte",
+          ".zpte.htm"
         ],
         "configuration": "./language-configuration.json"
       }
