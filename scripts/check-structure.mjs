@@ -371,7 +371,8 @@ assert(
 /* ---------------- CHANGELOG / README ---------------- */
 
 const changelog = fs.readFileSync(path.join(EXT_ROOT, 'CHANGELOG.md'), 'utf8');
-assert(changelog.includes(`## ${pkg.version}`), `CHANGELOG.md 应包含 ${pkg.version} 段落`);
+const versionHeading = new RegExp(`^## ${pkg.version.replace(/\./g, '\\.')} — \\d{4}-\\d{2}-\\d{2}$`, 'm');
+assert(versionHeading.test(changelog), `CHANGELOG.md 应包含 ${pkg.version} 的行首日期段头`);
 assert(changelog.includes('## 0.4.0'), 'CHANGELOG.md 应保留 0.4.0 段落');
 const readme = fs.readFileSync(path.join(EXT_ROOT, 'README.md'), 'utf8');
 for (const keyword of [
