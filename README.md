@@ -126,7 +126,7 @@ node scripts/smoke-grammar.mjs     # TextMate grammar smoke (lookaround + direct
 node scripts/smoke-lsp.mjs         # LSP end-to-end smoke (real JSON-RPC × bundled artifacts)
 node scripts/smoke-e46.mjs         # render preview smoke (real engine php process)
 npx @vscode/vsce package   # package the vsix (server/ and node_modules ship with it)
-code --install-extension zpte-templates-0.7.0.vsix
+code --install-extension zpte-templates-0.7.1.vsix
 ```
 
 See `server/BUILD-INFO.txt` for the server artifact version (source repo/commit/copy time).
@@ -315,7 +315,7 @@ node scripts/smoke-grammar.mjs     # TextMate 语法冒烟（lookaround 与指�
 node scripts/smoke-lsp.mjs         # LSP 端到端冒烟（真实 JSON-RPC × 打包工件）
 node scripts/smoke-e46.mjs         # 渲染预览冒烟（真实引擎 php 进程）
 npx @vscode/vsce package   # 打包 vsix（server/ 与 node_modules 随包分发）
-code --install-extension zpte-templates-0.7.0.vsix
+code --install-extension zpte-templates-0.7.1.vsix
 ```
 
 server 工件版本见 `server/BUILD-INFO.txt`（来源仓库/提交/复制时间）。

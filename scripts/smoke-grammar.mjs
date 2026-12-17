@@ -322,10 +322,11 @@ if (snippets) {
       (readme.match(/halt/g) || []).length >= 2,
     'README 注明 append shutdown 追加 / script 默认禁用 / event 非流式 halt',
   );
-  const changelogSection = changelog.split(/^## /m).find((part) => part.startsWith(pkg.version + ' ')) || '';
+  // props/defer/片段同步在 0.7.0 引入，固定校验该历史版本段，避免后续版本定版时误报
+  const changelogSection = changelog.split(/^## /m).find((part) => part.startsWith('0.7.0 ')) || '';
   check(
     changelogSection.includes('props') && changelogSection.includes('defer') && changelogSection.includes('片段'),
-    `CHANGELOG ${pkg.version} 段记录 props/defer/片段同步`,
+    'CHANGELOG 0.7.0 段记录 props/defer/片段同步',
   );
 }
 

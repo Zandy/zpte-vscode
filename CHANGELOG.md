@@ -1,4 +1,4 @@
-## Unreleased
+## 0.7.1 — 2026-12-17
 
 - 默认关联新增 `.zpte.htm` 后缀：`contributes.languages` 的 `extensions` 调整为 `[".zpte", ".zpte.htm"]`；新增示例与模板推荐 `.zpte.htm`（浏览器可直接预览，同时自动识别为专属 `zpte` 文件类型），`.zpte` 纯 IDE 场景继续默认支持，普通 `.htm` 不自动接管、仍可通过 `files.associations` 手动关联；`check-structure` 补充后缀断言，README 中英双语同步后缀约定。
 
